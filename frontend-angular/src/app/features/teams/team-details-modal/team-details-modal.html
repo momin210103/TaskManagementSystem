@@ -1,0 +1,249 @@
+<div class="details-backdrop" (click)="close()">
+  <section
+    class="details-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="team-details-title"
+    (click)="$event.stopPropagation()"
+  >
+    <!-- Header -->
+    <header class="details-header">
+      <div>
+        <span class="eyebrow">TEAM WORKSPACE</span>
+
+        <h2 id="team-details-title">
+          {{ team?.name ?? 'Team Details' }}
+        </h2>
+
+        <p>Manage team information and members.</p>
+      </div>
+
+      <button type="button" class="close-btn" aria-label="Close" (click)="close()">&times;</button>
+    </header>
+
+    <!-- Loading -->
+    @if (isLoading && !team) {
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <p>Loading team details...</p>
+      </div>
+    }
+
+    <!-- Centralized Notifications -->
+    @if (error || successMessage) {
+      <div class="notification-container">
+        @if (error) {
+          <div class="alert alert-error" role="alert">
+            <span class="alert-icon">!</span>
+            <span class="alert-message">{{ error }}</span>
+
+            <button type="button" aria-label="Dismiss error" (click)="dismissMessages()">
+              &times;
+            </button>
+          </div>
+        }
+
+        @if (successMessage) {
+          <div class="alert alert-success" role="status">
+            <span class="alert-icon">✓</span>
+            <span class="alert-message">{{ successMessage }}</span>
+
+            <button type="button" aria-label="Dismiss success message" (click)="dismissMessages()">
+              &times;
+            </button>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- Team Loading Error -->
+    @if (error && !team && !isLoading) {
+      <div class="error-state">
+        <button type="button" (click)="loadTeamDetails()">Try Again</button>
+      </div>
+    }
+
+    <!-- Team Details -->
+    @if (team; as currentTeam) {
+      <div class="details-body">
+        <!-- Team Manager -->
+        <section class="manager-section">
+          <div class="section-heading">
+            <h3>Team Manager</h3>
+            <span class="manager-badge">Team Lead</span>
+          </div>
+
+          <div class="manager-card">
+            <div class="avatar manager-avatar">
+              {{ getInitials(currentTeam.managerName) }}
+            </div>
+
+            <div class="member-information">
+              <strong>{{ currentTeam.managerName }}</strong>
+              <span>{{ currentTeam.managerEmail }}</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Add Member -->
+
+        @if (canManageMembers) {
+          <section class="add-member-section">
+            <h3>Add Team Member</h3>
+
+            <form class="add-member-form" (ngSubmit)="addMember()">
+              <div class="select-wrapper">
+                <select
+                  [formControl]="selectedUserId"
+                  [disabled]="isLoadingUsers || isAddingMember"
+                >
+                  <option value="">Select a user</option>
+
+                  @for (user of availableUsers; track user.id) {
+                    <option [value]="user.id">{{ user.name }} ({{ user.email }})</option>
+                  }
+                </select>
+              </div>
+
+              <button
+                type="button"
+                class="add-member-btn"
+                [disabled]="isAddingMember || isLoadingUsers"
+                (click)="addMember()"
+              >
+                {{ isAddingMember ? 'Adding...' : 'Add Member' }}
+              </button>
+            </form>
+
+            <!-- Add Member Error -->
+            @if (addMemberError) {
+              <div class="alert alert-error" role="alert">
+                <span>{{ addMemberError }}</span>
+
+                <button type="button" (click)="addMemberError = null" aria-label="Dismiss error">
+                  &times;
+                </button>
+              </div>
+            }
+
+            <!-- Add Member Success -->
+            @if (addMemberSuccess) {
+              <div class="alert alert-success" role="status">
+                <span>{{ addMemberSuccess }}</span>
+
+                <button
+                  type="button"
+                  (click)="addMemberSuccess = null"
+                  aria-label="Dismiss success"
+                >
+                  &times;
+                </button>
+              </div>
+            }
+
+            @if (isLoadingUsers) {
+              <p class="helper-text">Loading available users...</p>
+            } @else if (availableUsers.length === 0) {
+              <p class="helper-text">No available users to add to this team.</p>
+            }
+          </section>
+        }
+
+        <!-- Members -->
+        <section class="members-section">
+          <div class="section-heading">
+            <h3>Team Members</h3>
+
+            <span class="member-total"> {{ currentTeam.members.length }} Members </span>
+          </div>
+
+          @if (currentTeam.members.length === 0) {
+            <div class="no-members">
+              <p>No members have been assigned to this team yet.</p>
+            </div>
+          } @else {
+            <div class="members-list">
+              @for (member of currentTeam.members; track member.id) {
+                <article class="member-row">
+                  <div class="avatar">
+                    {{ getInitials(member.name) }}
+                  </div>
+
+                  <div class="member-information">
+                    <strong>{{ member.name }}</strong>
+                    <span>{{ member.email }}</span>
+                  </div>
+
+                  <div class="member-actions">
+                    <span class="role-badge" [class.manager-role]="member.role === 'Manager'">
+                      {{ member.role }}
+                    </span>
+
+                    @if (
+                      canManageMembers &&
+                      member.id.toLowerCase() !== currentTeam.managerId.toLowerCase()
+                    ) {
+                      <button
+                        type="button"
+                        class="remove-btn"
+                        [disabled]="removingMemberId === member.id"
+                        (click)="askRemoveMember(member)"
+                      >
+                        Remove
+                      </button>
+                    }
+                  </div>
+                </article>
+              }
+            </div>
+          }
+        </section>
+
+        <!-- Remove Confirmation -->
+        @if (confirmRemoveMember) {
+          <div class="confirm-backdrop">
+            <div
+              class="confirm-dialog"
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="confirm-remove-title"
+              aria-describedby="confirm-remove-description"
+            >
+              <h3 id="confirm-remove-title">Remove Team Member?</h3>
+
+              <p id="confirm-remove-description">
+                Are you sure you want to remove
+                <strong>{{ confirmRemoveMember.name }}</strong>
+                from this team? Their existing tasks will remain preserved.
+              </p>
+
+              <div class="confirm-actions">
+                <button
+                  type="button"
+                  class="cancel-btn"
+                  (click)="cancelRemoveMember()"
+                  [disabled]="!!removingMemberId"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="button"
+                  class="confirm-remove-btn"
+                  (click)="removeMember()"
+                  [disabled]="!!removingMemberId"
+                >
+                  @if (removingMemberId) {
+                    Removing...
+                  } @else {
+                    Remove Member
+                  }
+                </button>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </section>
+</div>

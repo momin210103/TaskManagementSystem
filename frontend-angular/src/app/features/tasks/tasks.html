@@ -1,0 +1,352 @@
+<div class="tasks-page">
+  <!-- Header -->
+  <header class="page-header">
+    <div>
+      <h1>Tasks</h1>
+
+      <p>
+        @if (isAdmin()) {
+          All organization tasks across all teams
+        } @else if (isManager()) {
+          Tasks managed within your team
+        } @else {
+          Your assigned tasks and deliverables
+        }
+      </p>
+    </div>
+
+    @if (canManageTasks()) {
+      <button type="button" class="create-btn" (click)="openCreateTask()">
+        <span>+</span>
+        Create Task
+      </button>
+    }
+  </header>
+
+  <!-- Error -->
+  @if (error()) {
+    <div class="error-message" role="alert">
+      <span>{{ error() }}</span>
+
+      <div>
+        <button type="button" (click)="fetchTasks()">Retry</button>
+        <button type="button" aria-label="Dismiss" (click)="error.set(null)">×</button>
+      </div>
+    </div>
+  }
+
+  <!-- Main container -->
+  <section class="tasks-container">
+    <!-- Filters -->
+    <div class="filters-bar">
+      <div class="filters">
+        <div class="filter-label">
+          <span>☷</span>
+          Filter:
+        </div>
+
+        <select
+          aria-label="Filter by status"
+          [value]="statusFilter()"
+          (change)="onStatusFilterChange($any($event.target).value)"
+        >
+          <option value="">All Statuses</option>
+
+          @for (option of statusOptions; track option.value) {
+            <option [value]="option.value">
+              {{ option.label }}
+            </option>
+          }
+        </select>
+
+        <select
+          aria-label="Filter by priority"
+          [value]="priorityFilter()"
+          (change)="onPriorityFilterChange($any($event.target).value)"
+        >
+          <option value="">All Priorities</option>
+
+          @for (option of priorityOptions; track option.value) {
+            <option [value]="option.value">
+              {{ option.label }}
+            </option>
+          }
+        </select>
+
+        <select
+          aria-label="Sort tasks"
+          [value]="sortBy() + '-' + sortDirection()"
+          (change)="onSortChange($any($event.target).value)"
+        >
+          @for (option of sortOptions; track option.value) {
+            <option [value]="option.value">
+              {{ option.label }}
+            </option>
+          }
+        </select>
+      </div>
+
+      <span class="task-count">{{ totalCount() }} Tasks</span>
+    </div>
+
+    <!-- Loading -->
+    @if (isLoading()) {
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <p>Loading tasks...</p>
+      </div>
+    }
+
+    <!-- Empty -->
+    @else if (tasks().length === 0) {
+      <div class="empty-state">
+        <div class="empty-icon">✓</div>
+        <h3>No tasks found</h3>
+        <p>You don't have any tasks matching the current filters.</p>
+
+        @if (canManageTasks()) {
+          <button type="button" (click)="openCreateTask()">Create First Task</button>
+        }
+      </div>
+    }
+
+    <!-- Task content -->
+    @else {
+      <!-- Desktop / Tablet table -->
+      <div class="desktop-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Status</th>
+              <th>Priority</th>
+              <th>Deadline</th>
+              <th>Assignee</th>
+              <th>Team</th>
+              <th class="actions-heading">Actions</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (task of tasks(); track task.id) {
+              <tr>
+                <td class="title-cell">
+                  <button type="button" class="task-title" (click)="viewTask(task.id)">
+                    {{ task.title }}
+                  </button>
+
+                  @if (task.description) {
+                    <p>{{ task.description }}</p>
+                  }
+                </td>
+
+                <td>
+                  <span
+                    class="status-badge"
+                    [class.status-toDo]="task.status === 'ToDo'"
+                    [class.status-inProgress]="task.status === 'InProgress'"
+                    [class.status-done]="task.status === 'Done'"
+                  >
+                    {{ task.status }}
+                  </span>
+                </td>
+
+                <td>
+                  <span
+                    class="priority-badge"
+                    [class.priority-low]="task.priority === 'Low'"
+                    [class.priority-medium]="task.priority === 'Medium'"
+                    [class.priority-high]="task.priority === 'High'"
+                  >
+                    {{ task.priority }}
+                  </span>
+                </td>
+
+                <td class="date-cell">
+                  {{ formatDate(task.deadline) }}
+                </td>
+
+                <td>{{ task.assignedToName || 'Unassigned' }}</td>
+                <td>{{ task.teamName || '—' }}</td>
+
+                <td>
+                  <div class="action-buttons">
+                    <button type="button" title="View Details" (click)="viewTask(task.id)">
+                      View
+                    </button>
+
+                    @if (canManageTasks()) {
+                      <button
+                        type="button"
+                        class="edit-action"
+                        title="Edit Task"
+                        (click)="openEditTask(task)"
+                      >
+                        Edit
+                      </button>
+
+                      <button
+                        type="button"
+                        class="delete-action"
+                        title="Delete Task"
+                        (click)="askDeleteTask(task.id)"
+                      >
+                        Delete
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Mobile cards -->
+      <div class="mobile-cards">
+        @for (task of tasks(); track task.id) {
+          <article class="task-card">
+            <button type="button" class="mobile-task-title" (click)="viewTask(task.id)">
+              {{ task.title }}
+            </button>
+
+            @if (task.description) {
+              <p class="mobile-description">
+                {{ task.description }}
+              </p>
+            }
+
+            <div class="mobile-card-meta">
+              <span class="meta-label">Priority</span>
+
+              <span
+                class="priority-badge"
+                [class.priority-low]="task.priority === 'Low'"
+                [class.priority-medium]="task.priority === 'Medium'"
+                [class.priority-high]="task.priority === 'High'"
+              >
+                {{ task.priority }}
+              </span>
+            </div>
+
+            <div class="mobile-card-meta">
+              <span class="meta-label">Status</span>
+
+              <select
+                class="status-select"
+                [value]="task.status"
+                [disabled]="updatingTaskId() === task.id"
+                (change)="updateStatus(task, $any($event.target).value)"
+              >
+                @for (option of statusOptions; track option.value) {
+                  <option [value]="option.value">
+                    {{ option.label }}
+                  </option>
+                }
+              </select>
+            </div>
+
+            <div class="mobile-card-meta">
+              <span class="meta-label">Deadline</span>
+              <span>{{ formatDate(task.deadline) }}</span>
+            </div>
+
+            <div class="mobile-card-meta">
+              <span class="meta-label">Assignee</span>
+              <span>{{ task.assignedToName || 'Unassigned' }}</span>
+            </div>
+
+            <div class="mobile-card-meta">
+              <span class="meta-label">Team</span>
+              <span>{{ task.teamName || '—' }}</span>
+            </div>
+
+            <div class="mobile-actions">
+              <button type="button" (click)="viewTask(task.id)">View Details →</button>
+
+              @if (canManageTasks()) {
+                <button type="button" class="edit-action" (click)="openEditTask(task)">Edit</button>
+
+                <button type="button" class="delete-action" (click)="askDeleteTask(task.id)">
+                  Delete
+                </button>
+              }
+            </div>
+          </article>
+        }
+      </div>
+
+      <!-- Pagination -->
+      <footer class="pagination">
+        <div class="pagination-info">
+          Showing {{ startItem() }}–{{ endItem() }} of {{ totalCount() }} tasks
+        </div>
+
+        <div class="pagination-controls">
+          <select
+            aria-label="Page size"
+            [value]="pageSize()"
+            (change)="onPageSizeChange($any($event.target).value)"
+          >
+            <option value="10">10 / page</option>
+            <option value="20">20 / page</option>
+            <option value="50">50 / page</option>
+          </select>
+
+          <button type="button" [disabled]="page() <= 1" (click)="goToPage(page() - 1)">
+            Previous
+          </button>
+
+          <span>{{ page() }} / {{ totalPages() }}</span>
+
+          <button type="button" [disabled]="page() >= totalPages()" (click)="goToPage(page() + 1)">
+            Next
+          </button>
+        </div>
+      </footer>
+    }
+  </section>
+</div>
+
+<!-- Delete confirmation -->
+@if (deletingTaskId()) {
+  <div class="confirm-backdrop" (click)="cancelDelete()">
+    <section
+      class="confirm-dialog"
+      role="alertdialog"
+      aria-modal="true"
+      (click)="$event.stopPropagation()"
+    >
+      <h3>Delete Task</h3>
+
+      <p>
+        Are you sure you want to delete this task? All comments and updates associated with this
+        task will be permanently deleted.
+      </p>
+
+      <div class="confirm-actions">
+        <button type="button" class="cancel-btn" (click)="cancelDelete()" [disabled]="isDeleting()">
+          Cancel
+        </button>
+
+        <button
+          type="button"
+          class="confirm-delete-btn"
+          (click)="confirmDelete()"
+          [disabled]="isDeleting()"
+        >
+          {{ isDeleting() ? 'Deleting...' : 'Delete Task' }}
+        </button>
+      </div>
+    </section>
+  </div>
+}
+
+<!-- Create Task Modal -->
+@if (showTaskForm()) {
+  <app-task-form-modal
+    [task]="editingTask()"
+    (closed)="closeTaskForm()"
+    (saved)="onTaskCreated()"
+  />
+}

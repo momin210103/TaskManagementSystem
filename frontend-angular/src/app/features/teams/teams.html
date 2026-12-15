@@ -1,0 +1,166 @@
+<div class="teams-page">
+  <!-- Header -->
+  <header class="teams-header">
+    <div class="teams-heading">
+      <h1>Teams</h1>
+      <p>{{ getDescription() }}</p>
+    </div>
+
+    @if (isAdmin()) {
+      <button type="button" class="create-team-btn" (click)="openCreateTeam()">
+        <span aria-hidden="true">+</span>
+        Create Team
+      </button>
+    }
+  </header>
+
+  <!-- Error Message -->
+  @if (error()) {
+    <div class="error-message">
+      <div class="error-content">
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 8v4m0 4h.01" />
+        </svg>
+
+        <p>{{ error() }}</p>
+
+        <button type="button" (click)="fetchTeams()">Retry</button>
+      </div>
+
+      <button type="button" class="dismiss-btn" (click)="dismissError()" aria-label="Dismiss error">
+        ×
+      </button>
+    </div>
+  }
+
+  <!-- Loading Skeleton -->
+  @if (isLoading()) {
+    <div class="teams-grid">
+      @for (item of [1, 2, 3, 4, 5, 6]; track item) {
+        <div class="team-card skeleton-card">
+          <div class="skeleton-header">
+            <div class="skeleton skeleton-icon"></div>
+
+            <div class="skeleton-info">
+              <div class="skeleton skeleton-title"></div>
+              <div class="skeleton skeleton-date"></div>
+            </div>
+          </div>
+
+          <div class="skeleton-details">
+            <div class="skeleton skeleton-line"></div>
+            <div class="skeleton skeleton-line"></div>
+          </div>
+
+          <div class="skeleton-footer">
+            <div class="skeleton skeleton-footer-text"></div>
+            <div class="skeleton skeleton-link"></div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Empty State -->
+  @else if (!error() && teams().length === 0) {
+    <div class="empty-state">
+      <div class="empty-icon">
+        <svg viewBox="0 0 24 24">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+        </svg>
+      </div>
+
+      <h3>No teams found</h3>
+      <p>There are currently no active teams configured.</p>
+
+      @if (isAdmin()) {
+        <button type="button" class="empty-action-btn" (click)="openCreateTeam()">
+          Create First Team
+        </button>
+      }
+    </div>
+  }
+
+  <!-- Teams Grid -->
+  @else if (!error()) {
+    <div class="teams-grid">
+      @for (team of teams(); track team.id) {
+        <article class="team-card">
+          <div class="team-card-content">
+            <div class="team-card-header">
+              <div class="team-identity">
+                <div class="team-icon">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                    <circle cx="9" cy="7" r="4" />
+                    <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+                  </svg>
+                </div>
+
+                <div class="team-title">
+                  <h3 [title]="team.name">{{ team.name }}</h3>
+                  <p>Created {{ formatDate(team.createdAt) }}</p>
+                </div>
+              </div>
+
+              @if (isAdmin()) {
+                <button type="button" class="edit-team-btn" (click)="openEditTeam(team)">
+                  Edit
+                </button>
+              }
+            </div>
+
+            <div class="team-info">
+              <div class="team-info-row">
+                <span class="info-label">Manager:</span>
+                <span class="info-value manager-name">
+                  {{ team.managerName || '—' }}
+                </span>
+              </div>
+
+              <div class="team-info-row">
+                <span class="info-label">Members:</span>
+                <span class="member-count">
+                  {{ team.memberCount }}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="team-card-footer">
+            <span>Team Workspace</span>
+
+            <button type="button" class="view-details-btn" (click)="openTeamDetails(team)">
+              View Details
+
+              <svg viewBox="0 0 24 24">
+                <path d="M5 12h14m-7-7 7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+        </article>
+      }
+    </div>
+  }
+
+  <!-- Create/Edit Team Modal -->
+  @if (isFormModalOpen()) {
+    <app-team-form-modal
+      [initialData]="editingTeam()"
+      (closed)="closeFormModal()"
+      (succeeded)="onFormSuccess()"
+    />
+  }
+
+  <!-- Team Details Modal: Outside the @for loop -->
+  @if (detailsTeamId(); as teamId) {
+    <app-team-details-modal
+      [teamId]="teamId"
+      (closed)="closeTeamDetails()"
+      (teamUpdated)="onTeamUpdated()"
+    />
+  }
+</div>

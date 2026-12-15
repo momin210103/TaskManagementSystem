@@ -1,0 +1,125 @@
+
+@if (isOpen) {
+  <div
+    class="sidebar-overlay"
+    (click)="closeSidebar.emit()"
+    aria-hidden="true"
+  ></div>
+}
+
+<aside
+  class="sidebar"
+  [class.sidebar-open]="isOpen"
+  aria-label="Main Navigation"
+>
+  <!-- Brand -->
+  <div class="sidebar-header">
+    <a
+      routerLink="/dashboard"
+      class="brand"
+      (click)="onNavigate()"
+    >
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="m12 2 9 5-9 5-9-5 9-5Z"/>
+          <path d="m3 12 9 5 9-5"/>
+          <path d="m3 17 9 5 9-5"/>
+        </svg>
+      </div>
+
+      <div class="brand-text">
+        <h1>TaskFlow</h1>
+        <p>Management System</p>
+      </div>
+    </a>
+
+    <button
+      type="button"
+      class="close-sidebar"
+      (click)="closeSidebar.emit()"
+      aria-label="Close navigation"
+    >
+      &times;
+    </button>
+  </div>
+
+  <!-- Navigation -->
+  <nav class="sidebar-nav">
+    <p class="nav-heading">Navigation</p>
+
+    <div class="nav-items">
+      @for (item of filteredNavigation(); track item.path) {
+        <a
+          [routerLink]="item.path"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }"
+          class="nav-link"
+          (click)="onNavigate()"
+        >
+          @switch (item.icon) {
+            @case ('dashboard') {
+              <svg viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="9" rx="1"/>
+                <rect x="14" y="3" width="7" height="5" rx="1"/>
+                <rect x="14" y="12" width="7" height="9" rx="1"/>
+                <rect x="3" y="16" width="7" height="5" rx="1"/>
+              </svg>
+            }
+            @case ('users') {
+              <svg viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                <circle cx="10" cy="7" r="4"/>
+                <path d="M20 21v-2a4 4 0 0 0-3-3.87"/>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+              </svg>
+            }
+            @case ('teams') {
+              <svg viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="9" cy="7" r="4"/>
+                <path d="M3 21v-2a6 6 0 0 1 12 0v2"/>
+                <path d="M16 11a4 4 0 0 0 0-8"/>
+                <path d="M21 21v-2a6 6 0 0 0-4-5.65"/>
+              </svg>
+            }
+            @case ('tasks') {
+              <svg viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="2"/>
+                <path d="m8 12 3 3 5-6"/>
+              </svg>
+            }
+            @case ('bell') {
+              <svg viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
+                <path d="M10 21h4"/>
+              </svg>
+            }
+          }
+
+          <span>{{ item.label }}</span>
+        </a>
+      }
+    </div>
+  </nav>
+
+  <!-- User Information -->
+  <div class="sidebar-user">
+    <div class="user-avatar">{{ userInitial }}</div>
+
+    <div class="user-details">
+      <p>{{ userEmail }}</p>
+      <span>{{ userRole }}</span>
+    </div>
+  </div>
+</aside>

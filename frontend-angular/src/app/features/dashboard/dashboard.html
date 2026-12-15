@@ -1,0 +1,369 @@
+<div class="dashboard-page">
+  <!-- Dashboard Header -->
+  <header class="dashboard-header">
+    <div class="dashboard-heading">
+      <h1>Dashboard</h1>
+      <p>Overview of team progress, task metrics, and deadlines</p>
+    </div>
+
+    <a routerLink="/tasks" class="manage-tasks-btn">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+        <path d="m8 12 3 3 5-6"></path>
+      </svg>
+      Manage Tasks
+    </a>
+  </header>
+
+  <!-- Error Message -->
+  @if (error()) {
+    <div class="error-message" role="alert">
+      <div class="error-content">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M12 8v4m0 4h.01"></path>
+        </svg>
+
+        <div>
+          <p>{{ error() }}</p>
+          <button type="button" class="retry-btn" (click)="retry()">Try again →</button>
+        </div>
+      </div>
+
+      <button type="button" class="dismiss-btn" aria-label="Dismiss error" (click)="dismissError()">
+        ×
+      </button>
+    </div>
+  }
+
+  <!-- Summary Cards -->
+  <section class="stats-grid" aria-label="Task summary">
+    @if (isLoading()) {
+      @for (item of [1, 2, 3, 4, 5, 6, 7, 8]; track item) {
+        <div class="stat-skeleton">
+          <div class="skeleton skeleton-title"></div>
+          <div class="skeleton skeleton-value"></div>
+          <div class="skeleton skeleton-icon"></div>
+        </div>
+      }
+    } @else {
+      @for (card of statCards(); track card.title) {
+        <article class="stat-card">
+          <div class="stat-info">
+            <p>{{ card.title }}</p>
+            <h2>{{ card.value }}</h2>
+          </div>
+
+          <div class="stat-icon" [class]="'stat-icon ' + card.color">
+            @switch (card.icon) {
+              @case ('layers') {
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m12 2 9 5-9 5-9-5 9-5Z"></path>
+                  <path d="m3 12 9 5 9-5M3 17l9 5 9-5"></path>
+                </svg>
+              }
+              @case ('clock') {
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <path d="M12 6v6l4 2"></path>
+                </svg>
+              }
+              @case ('check-square') {
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                  <path d="m8 12 3 3 5-6"></path>
+                </svg>
+              }
+              @case ('check-circle') {
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <path d="m8 12 3 3 5-6"></path>
+                </svg>
+              }
+              @case ('flame') {
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M8.5 14.5A4.5 4.5 0 0 0 13 19c2.5 0 4.5-2 4.5-4.5 0-3-2-5-4-7.5-.5 2-1.5 3-3 4-1-2-1.5-3-1.5-5-3 3-5 6-5 9a8 8 0 0 0 16 0"
+                  ></path>
+                </svg>
+              }
+              @case ('alert-circle') {
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <path d="M12 8v4m0 4h.01"></path>
+                </svg>
+              }
+              @case ('calendar') {
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="17" rx="2"></rect>
+                  <path d="M16 2v4M8 2v4M3 10h18"></path>
+                </svg>
+              }
+              @case ('arrow-up-right') {
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M7 17 17 7M7 7h10v10"></path>
+                </svg>
+              }
+            }
+          </div>
+        </article>
+      }
+    }
+  </section>
+
+  <!-- Task Overview -->
+  <section class="task-overview">
+    <!-- Section Header -->
+    <div class="task-overview-header">
+      <div class="overview-title">
+        <h2>Task Overview</h2>
+        <span class="task-count">
+          {{ tasksResult()?.totalCount ?? 0 }}
+        </span>
+      </div>
+
+      <!-- Filters -->
+      <div class="filters-container">
+        <div class="filter-label">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 4h16l-6 7v6l-4 3v-9L4 4Z"></path>
+          </svg>
+          <span>Filters:</span>
+        </div>
+
+        <select
+          aria-label="Filter by status"
+          [value]="statusFilter()"
+          (change)="onStatusChange($any($event.target).value)"
+        >
+          <option value="">All Statuses</option>
+          @for (option of statusOptions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+
+        <select
+          aria-label="Filter by priority"
+          [value]="priorityFilter()"
+          (change)="onPriorityChange($any($event.target).value)"
+        >
+          <option value="">All Priorities</option>
+          @for (option of priorityOptions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+
+        <select
+          aria-label="Sort tasks"
+          [value]="sortBy() + '-' + sortDirection()"
+          (change)="onSortChange($any($event.target).value)"
+        >
+          <option value="Deadline-asc">Deadline (Earliest)</option>
+          <option value="Deadline-desc">Deadline (Latest)</option>
+          <option value="CreatedAt-desc">Created Date (Newest)</option>
+          <option value="Priority-desc">Priority</option>
+          <option value="Title-asc">Title (A-Z)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Task Content -->
+    @if (isLoading()) {
+      <div class="task-skeleton-list">
+        @for (item of [1, 2, 3, 4, 5]; track item) {
+          <div class="task-skeleton-row">
+            <div class="skeleton skeleton-task-title"></div>
+            <div class="skeleton skeleton-badge"></div>
+            <div class="skeleton skeleton-badge small"></div>
+            <div class="skeleton skeleton-date"></div>
+          </div>
+        }
+      </div>
+    } @else if (tasksResult()?.items?.length === 0) {
+      <div class="empty-state">
+        <div class="empty-icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 4h16v16H4z"></path>
+            <path d="M8 9h8M8 13h5"></path>
+          </svg>
+        </div>
+        <h3>No tasks match your filters</h3>
+        <p>Try adjusting your status or priority filters.</p>
+      </div>
+    } @else {
+      <!-- Desktop Table -->
+      <div class="desktop-table-wrapper">
+        <table class="tasks-table">
+          <thead>
+            <tr>
+              <th>Task</th>
+              <th>Status</th>
+              <th>Priority</th>
+              <th>Deadline</th>
+              <th>Assignee</th>
+              <th>Team</th>
+              <th class="text-right">Action</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (task of tasksResult()?.items ?? []; track task.id) {
+              <tr
+                class="clickable-row"
+                tabindex="0"
+                (click)="openTask(task.id)"
+                (keydown.enter)="openTask(task.id)"
+              >
+                <td class="task-title-cell">{{ task.title }}</td>
+
+                <td>
+                  <span
+                    class="status-badge"
+                    [class.status-todo]="task.status.toLowerCase() === 'todo'"
+                    [class.status-progress]="task.status.toLowerCase() === 'inprogress'"
+                    [class.status-done]="task.status.toLowerCase() === 'done'"
+                  >
+                    {{
+                      task.status === 'ToDo'
+                        ? 'To Do'
+                        : task.status === 'InProgress'
+                          ? 'In Progress'
+                          : task.status === 'Done'
+                            ? 'Done'
+                            : task.status || 'Unknown'
+                    }}
+                  </span>
+                </td>
+
+                <td>
+                  <span
+                    class="priority-badge"
+                    [class.priority-low]="task.priority.toLowerCase() === 'low'"
+                    [class.priority-medium]="task.priority.toLowerCase() === 'medium'"
+                    [class.priority-high]="task.priority.toLowerCase() === 'high'"
+                  >
+                    {{ task.priority || 'None' }}
+                  </span>
+                </td>
+
+                <td class="muted-cell">{{ formatDate(task.deadline) }}</td>
+                <td class="assignee-cell">{{ task.assignedToName || 'Unassigned' }}</td>
+                <td class="muted-cell">{{ task.teamName || '—' }}</td>
+
+                <td class="action-cell">Details →</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Mobile Task Cards -->
+      <div class="mobile-task-list">
+        @for (task of tasksResult()?.items ?? []; track task.id) {
+          <article
+            class="mobile-task-card"
+            tabindex="0"
+            (click)="openTask(task.id)"
+            (keydown.enter)="openTask(task.id)"
+          >
+            <div class="mobile-task-top">
+              <h3>{{ task.title }}</h3>
+
+              <span
+                class="priority-badge"
+                [class.priority-low]="task.priority.toLowerCase() === 'low'"
+                [class.priority-medium]="task.priority.toLowerCase() === 'medium'"
+                [class.priority-high]="task.priority.toLowerCase() === 'high'"
+              >
+                {{ task.priority || 'None' }}
+              </span>
+            </div>
+
+            <div class="mobile-task-meta">
+              <span
+                class="status-badge"
+                [class.status-todo]="task.status.toLowerCase() === 'todo'"
+                [class.status-progress]="task.status.toLowerCase() === 'inprogress'"
+                [class.status-done]="task.status.toLowerCase() === 'done'"
+              >
+                {{
+                  task.status === 'ToDo'
+                    ? 'To Do'
+                    : task.status === 'InProgress'
+                      ? 'In Progress'
+                      : task.status === 'Done'
+                        ? 'Done'
+                        : task.status || 'Unknown'
+                }}
+              </span>
+
+              <span class="mobile-deadline"> Due {{ formatDate(task.deadline) }} </span>
+            </div>
+
+            <div class="mobile-task-footer">
+              <span class="mobile-person">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="8" r="4"></circle>
+                  <path d="M4 21a8 8 0 0 1 16 0"></path>
+                </svg>
+                {{ task.assignedToName || 'Unassigned' }}
+              </span>
+
+              @if (task.teamName) {
+                <span class="mobile-team">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="9" cy="7" r="4"></circle>
+                    <path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path>
+                  </svg>
+                  {{ task.teamName }}
+                </span>
+              }
+            </div>
+          </article>
+        }
+      </div>
+
+      <!-- Pagination -->
+      @if ((tasksResult()?.totalCount ?? 0) > 0) {
+        <div class="pagination">
+          <div class="pagination-info">
+            <span>
+              Showing
+              <strong>{{ (page() - 1) * pageSize() + 1 }}</strong>–
+              <strong>{{ endItem() }}</strong>
+              of
+              <strong>{{ tasksResult()?.totalCount }}</strong>
+            </span>
+
+            <label>
+              Per page:
+              <select [value]="pageSize()" (change)="onPageSizeChange(+$any($event.target).value)">
+                <option value="5">5</option>
+                <option value="10">10</option>
+                <option value="25">25</option>
+                <option value="50">50</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="pagination-controls">
+            <button type="button" (click)="onPageChange(page() - 1)" [disabled]="page() <= 1">
+              ← <span>Prev</span>
+            </button>
+
+            <span class="current-page"> {{ page() }} / {{ totalPages() }} </span>
+
+            <button
+              type="button"
+              (click)="onPageChange(page() + 1)"
+              [disabled]="page() >= totalPages()"
+            >
+              <span>Next</span> →
+            </button>
+          </div>
+        </div>
+      }
+    }
+  </section>
+</div>

@@ -1,0 +1,66 @@
+@if (user) {
+  <div class="modal-backdrop" (click)="close()">
+    <section
+      class="modal-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="team-modal-title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="modal-header">
+        <h2 id="team-modal-title">Assign Team: {{ user.name }}</h2>
+
+        <button
+          type="button"
+          class="close-btn"
+          aria-label="Close modal"
+          [disabled]="isSubmitting()"
+          (click)="close()"
+        >
+          ×
+        </button>
+      </header>
+
+      <form (ngSubmit)="submit()" class="modal-body">
+        @if (error()) {
+          <div class="modal-error" role="alert">
+            {{ error() }}
+          </div>
+        }
+
+        <div class="form-group">
+          <label for="user-team">Select Team</label>
+
+          <select
+            id="user-team"
+            [value]="teamId()"
+            (change)="teamId.set($any($event.target).value)"
+            [disabled]="isLoadingTeams() || isSubmitting()"
+          >
+            <option value="">No Team (Unassigned)</option>
+
+            @for (team of teams(); track team.id) {
+              <option [value]="team.id">
+                {{ team.name }}
+              </option>
+            }
+          </select>
+
+          @if (isLoadingTeams()) {
+            <p class="form-hint">Loading teams...</p>
+          }
+        </div>
+
+        <footer class="modal-footer">
+          <button type="button" class="cancel-btn" [disabled]="isSubmitting()" (click)="close()">
+            Cancel
+          </button>
+
+          <button type="submit" class="save-btn" [disabled]="isSubmitting() || isLoadingTeams()">
+            {{ isSubmitting() ? 'Assigning...' : 'Save Team' }}
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}

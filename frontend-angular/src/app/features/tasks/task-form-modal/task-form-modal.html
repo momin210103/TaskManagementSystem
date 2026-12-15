@@ -1,0 +1,291 @@
+<div class="task-modal-backdrop" (click)="close()">
+  <section
+    class="task-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="task-modal-title"
+    (click)="$event.stopPropagation()"
+  >
+    <!-- Header -->
+    <header class="modal-header">
+      <div>
+        <span class="eyebrow">TASK MANAGEMENT</span>
+
+        <h2 id="task-modal-title">
+          {{ isEditMode ? 'Edit Task' : 'Create New Task' }}
+        </h2>
+
+        <p>
+          {{
+            isEditMode ? 'Update task information.' : 'Create and assign a task to a team member.'
+          }}
+        </p>
+      </div>
+
+      <button
+        type="button"
+        class="close-btn"
+        aria-label="Close"
+        [disabled]="isSubmitting()"
+        (click)="close()"
+      >
+        &times;
+      </button>
+    </header>
+
+    <!-- Body -->
+    <div class="modal-body">
+      <!-- Error -->
+      @if (error()) {
+        <div class="error-message" role="alert">
+          <span>{{ error() }}</span>
+
+          <button type="button" aria-label="Dismiss error" (click)="dismissError()">×</button>
+        </div>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="submit()">
+        <!-- Title -->
+        <div class="form-group">
+          <label for="task-title"> Task Title <span class="required">*</span> </label>
+
+          <input
+            id="task-title"
+            type="text"
+            formControlName="title"
+            maxlength="150"
+            placeholder="e.g. Implement user authentication"
+            [class.invalid]="titleControl.touched && titleControl.invalid"
+          />
+
+          @if (titleControl.touched && titleControl.hasError('required')) {
+            <small class="field-error"> Task title is required. </small>
+          }
+
+          @if (titleControl.touched && titleControl.hasError('maxlength')) {
+            <small class="field-error"> Task title cannot exceed 150 characters. </small>
+          }
+        </div>
+
+        <!-- Description -->
+        <div class="form-group">
+          <label for="task-description"> Description </label>
+
+          <textarea
+            id="task-description"
+            formControlName="description"
+            rows="3"
+            placeholder="Provide task scope, acceptance criteria, or context..."
+          ></textarea>
+        </div>
+
+        <!-- Priority and Deadline -->
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="task-priority"> Priority <span class="required">*</span> </label>
+
+            <select id="task-priority" formControlName="priority">
+              @for (option of priorityOptions; track option.value) {
+                <option [value]="option.value">
+                  {{ option.label }}
+                </option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="task-deadline"> Deadline <span class="required">*</span> </label>
+
+            <input id="task-deadline" type="date" formControlName="deadline" />
+          </div>
+        </div>
+
+        <!-- Initial Status -->
+        <div class="form-group">
+          <label for="task-status"> Initial Status </label>
+
+          <select id="task-status" formControlName="status">
+            @for (option of statusOptions; track option.value) {
+              <option [value]="option.value">
+                {{ option.label }}
+              </option>
+            }
+          </select>
+        </div>
+
+        <!-- Team and Assigned Member -->
+        <div class="form-grid">
+          <!-- Team -->
+          <div class="form-group">
+            <label for="task-team"> Team <span class="required">*</span> </label>
+
+            <select
+              id="task-team"
+              formControlName="teamId"
+              [disabled]="isLoadingTeams() || teams().length === 0"
+              (change)="onTeamChange($any($event.target).value)"
+            >
+              <option value="">
+                @if (isLoadingTeams()) {
+                  Loading teams...
+                } @else {
+                  Select Team
+                }
+              </option>
+
+              @for (team of teams(); track team.id) {
+                <option [value]="team.id">
+                  {{ team.name }}
+                </option>
+              }
+            </select>
+
+            @if (!isLoadingTeams() && teams().length === 0) {
+              <small class="field-error"> No teams available. Create a team first. </small>
+            }
+          </div>
+
+          <!-- Assigned Member -->
+          <div class="form-group">
+            <label for="task-assignee"> Assign To <span class="required">*</span> </label>
+
+            <select
+              id="task-assignee"
+              formControlName="assignedToId"
+              [disabled]="
+                isLoadingMembers() || !form.controls.teamId.value || teamMembers().length === 0
+              "
+            >
+              <option value="">
+                @if (isLoadingMembers()) {
+                  Loading members...
+                } @else if (teamMembers().length === 0) {
+                  No members in team
+                } @else {
+                  Select Member
+                }
+              </option>
+
+              @for (member of teamMembers(); track member.id) {
+                <option [value]="member.id">{{ member.name }} ({{ member.role }})</option>
+              }
+            </select>
+
+            @if (!isLoadingMembers() && form.controls.teamId.value && teamMembers().length === 0) {
+              <small class="field-error"> This team has no members available. </small>
+            }
+          </div>
+        </div>
+
+        <!-- Task Attachments -->
+        @if (!isEditMode) {
+          <div class="form-group attachment-section">
+            <div class="attachment-heading">
+              <label for="task-attachments"> Task Attachments </label>
+
+              <span class="optional-label"> Optional </span>
+            </div>
+
+            <p class="attachment-description">
+              Upload reference documents, images, or instructions for the assigned team member.
+            </p>
+
+            <!-- File Input -->
+            <div class="attachment-input-wrapper">
+              <input
+                id="task-attachments"
+                type="file"
+                multiple
+                accept=".pdf,.png,.jpg,.jpeg,.docx"
+                (change)="onFilesSelected($event)"
+                [disabled]="isSubmitting()"
+              />
+
+              <small> Supported formats: PDF, PNG, JPG, JPEG, DOCX. </small>
+            </div>
+
+            <!-- Selected Files -->
+            @if (selectedFiles().length > 0) {
+              <div class="selected-files">
+                <div class="selected-files-header">
+                  <span> Selected Files ({{ selectedFiles().length }}) </span>
+                </div>
+
+                @for (file of selectedFiles(); track $index; let i = $index) {
+                  <div class="selected-file">
+                    <div class="file-icon">
+                      <span class="material-symbols-outlined"> attach_file </span>
+                    </div>
+
+                    <div class="file-info">
+                      <span class="file-name">
+                        {{ file.name }}
+                      </span>
+
+                      <small> {{ (file.size / 1024 / 1024).toFixed(2) }} MB </small>
+                    </div>
+
+                    @if (uploadedFiles().has(file)) {
+                      <span class="upload-success">
+                        <span class="material-symbols-outlined"> check_circle </span>
+                        Uploaded
+                      </span>
+                    } @else {
+                      <button
+                        type="button"
+                        class="remove-file-btn"
+                        aria-label="Remove attachment"
+                        [disabled]="isSubmitting()"
+                        (click)="removeSelectedFile(i)"
+                      >
+                        <span class="material-symbols-outlined"> close </span>
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+
+        <!-- Upload Progress -->
+        @if (isUploadingAttachments()) {
+          <div class="upload-progress" role="status">
+            <span class="button-spinner"></span>
+
+            <span> Uploading attachments. Please wait... </span>
+          </div>
+        }
+
+        <!-- Actions -->
+        <footer class="modal-footer">
+          <button type="button" class="cancel-btn" [disabled]="isSubmitting()" (click)="close()">
+            Cancel
+          </button>
+
+          <button
+            type="submit"
+            class="submit-btn"
+            [disabled]="isSubmitting() || (!isEditMode && (isLoadingTeams() || isLoadingMembers()))"
+          >
+            @if (isSubmitting()) {
+              <span class="button-spinner"></span>
+
+              @if (isUploadingAttachments()) {
+                Uploading...
+              } @else if (createdTaskId()) {
+                Preparing attachments...
+              } @else {Ed
+                {{ isEditMode ? 'Updating...' : 'Creating...' }}
+              }
+            } @else if (createdTaskId()) {
+              Retry Attachments
+            } @else {
+              {{ isEditMode ? 'Update Task' : 'Create Task' }}
+            }
+          </button>
+        </footer>
+      </form>
+    </div>
+  </section>
+</div>

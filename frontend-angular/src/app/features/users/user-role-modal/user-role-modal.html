@@ -1,0 +1,64 @@
+@if (user) {
+  <div class="modal-backdrop" (click)="close()">
+    <section
+      class="modal-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="role-modal-title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="modal-header">
+        <h2 id="role-modal-title">Change Role: {{ user.name }}</h2>
+
+        <button
+          type="button"
+          class="close-btn"
+          aria-label="Close modal"
+          [disabled]="isSubmitting()"
+          (click)="close()"
+        >
+          ×
+        </button>
+      </header>
+
+      <form (ngSubmit)="submit()" class="modal-body">
+        @if (error()) {
+          <div class="modal-error" role="alert">
+            {{ error() }}
+          </div>
+        }
+
+        <div class="form-group">
+          <label for="user-role">Select Role</label>
+
+          <select
+            id="user-role"
+            [value]="role()"
+            (change)="role.set($any($event.target).value)"
+            [disabled]="isSubmitting()"
+          >
+            @for (option of roleOptions; track option.value) {
+              <option [value]="option.value">
+                {{ option.label }}
+              </option>
+            }
+          </select>
+
+          <p class="form-hint">
+            Admins have full access; Managers lead assigned teams; Users work on assigned tasks.
+          </p>
+        </div>
+
+        <footer class="modal-footer">
+          <button type="button" class="cancel-btn" [disabled]="isSubmitting()" (click)="close()">
+            Cancel
+          </button>
+
+          <button type="submit" class="save-btn" [disabled]="isSubmitting()">
+            {{ isSubmitting() ? 'Updating...' : 'Save Role' }}
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}

@@ -1,0 +1,339 @@
+<div class="users-page">
+  <!-- Header -->
+  <header class="users-header">
+    <div>
+      <h1>Users</h1>
+      <p>Manage organization user directory, role permissions, and team assignments</p>
+    </div>
+    <button type="button" class="add-user-btn" (click)="openAddUserPage()">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 5v14M5 12h14"></path>
+      </svg>
+
+      <a routerLink="/register">Add New User </a>
+    </button>
+  </header>
+
+  <!-- Error Message -->
+  @if (error()) {
+    <div class="error-message" role="alert">
+      <div class="error-content">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M12 8v4m0 4h.01"></path>
+        </svg>
+
+        <div>
+          <p>{{ error() }}</p>
+          <button type="button" (click)="retry()">Try again →</button>
+        </div>
+      </div>
+
+      <button type="button" class="dismiss-btn" aria-label="Dismiss error" (click)="dismissError()">
+        ×
+      </button>
+    </div>
+  }
+
+  <!-- Main Container -->
+  <section class="users-container">
+    <!-- Filters Header -->
+    <div class="users-toolbar">
+      <div class="role-filter">
+        <div class="filter-label">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 4h16l-6 7v6l-4 3v-9L4 4Z"></path>
+          </svg>
+          <span>Role:</span>
+        </div>
+
+        <select
+          aria-label="Filter users by role"
+          [value]="roleFilter()"
+          (change)="onRoleFilterChange($any($event.target).value)"
+        >
+          <option value="">All Roles</option>
+
+          @for (option of roleOptions; track option.value) {
+            <option [value]="option.value">
+              {{ option.label }}
+            </option>
+          }
+        </select>
+      </div>
+
+      <span class="users-count"> {{ usersResult()?.totalCount ?? 0 }} Users </span>
+    </div>
+
+    <!-- Loading Skeleton -->
+    @if (isLoading()) {
+      <div class="users-skeleton">
+        @for (item of [1, 2, 3, 4, 5, 6]; track item) {
+          <div class="skeleton-row">
+            <div class="skeleton-user">
+              <div class="skeleton skeleton-avatar"></div>
+              <div class="skeleton-user-info">
+                <div class="skeleton skeleton-name"></div>
+                <div class="skeleton skeleton-email"></div>
+              </div>
+            </div>
+
+            <div class="skeleton skeleton-role"></div>
+            <div class="skeleton skeleton-team"></div>
+            <div class="skeleton skeleton-date"></div>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- Empty State -->
+    @else if (usersResult()?.items?.length === 0) {
+      <div class="empty-state">
+        <div class="empty-icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+        </div>
+
+        <h3>No users found</h3>
+        <p>No users found matching your selected filters.</p>
+      </div>
+    }
+
+    <!-- User Data -->
+    @else {
+      <!-- Desktop & Tablet Table -->
+      <div class="desktop-table-wrapper">
+        <table class="users-table">
+          <thead>
+            <tr>
+              <th class="user-column">User</th>
+              <th>Role</th>
+              <th>Team</th>
+              <th>Joined Date</th>
+
+              @if (isAdmin()) {
+                <th class="actions-column">Actions</th>
+              }
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (user of usersResult()?.items ?? []; track user.id) {
+              <tr>
+                <!-- User -->
+                <td class="user-cell">
+                  <div class="user-profile">
+                    <div class="user-avatar">
+                      {{ getInitials(user.name) }}
+                    </div>
+
+                    <div class="user-info">
+                      <div class="user-name">
+                        <span>{{ user.name }}</span>
+
+                        @if (isCurrentUser(user)) {
+                          <span class="you-badge">You</span>
+                        }
+                      </div>
+
+                      <span class="user-email">{{ user.email }}</span>
+                    </div>
+                  </div>
+                </td>
+
+                <!-- Role -->
+                <td>
+                  <span
+                    class="role-badge"
+                    [class.role-admin]="user.role === 'Admin'"
+                    [class.role-manager]="user.role === 'Manager'"
+                    [class.role-user]="user.role !== 'Admin' && user.role !== 'Manager'"
+                  >
+                    {{ user.role }}
+                  </span>
+                </td>
+
+                <!-- Team -->
+                <td>
+                  <span class="team-name" [class.unassigned]="!user.teamId">
+                    {{ getTeamName(user.teamId) }}
+                  </span>
+                </td>
+
+                <!-- Joined Date -->
+                <td class="joined-date">
+                  {{ formatDate(user.createdAt) }}
+                </td>
+
+                <!-- Admin Actions -->
+                @if (isAdmin()) {
+                  <td class="actions-cell">
+                    <div class="user-actions">
+                      <button
+                        type="button"
+                        class="action-btn"
+                        title="Change Role"
+                        (click)="openRoleModal(user)"
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="M12 20h9"></path>
+                          <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"></path>
+                        </svg>
+                        Role
+                      </button>
+
+                      <button
+                        type="button"
+                        class="action-btn"
+                        title="Assign Team"
+                        (click)="openTeamModal(user)"
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                          <circle cx="9" cy="7" r="4"></circle>
+                          <path d="M19 8v6m-3-3h6"></path>
+                        </svg>
+                        Team
+                      </button>
+                    </div>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Mobile User Cards -->
+      <div class="mobile-user-list">
+        @for (user of usersResult()?.items ?? []; track user.id) {
+          <article class="mobile-user-card">
+            <div class="mobile-user-top">
+              <div class="user-profile">
+                <div class="user-avatar">
+                  {{ getInitials(user.name) }}
+                </div>
+
+                <div class="user-info">
+                  <div class="user-name">
+                    <span>{{ user.name }}</span>
+
+                    @if (isCurrentUser(user)) {
+                      <span class="you-badge">You</span>
+                    }
+                  </div>
+
+                  <span class="user-email">{{ user.email }}</span>
+                </div>
+              </div>
+
+              <span
+                class="role-badge"
+                [class.role-admin]="user.role === 'Admin'"
+                [class.role-manager]="user.role === 'Manager'"
+                [class.role-user]="user.role !== 'Admin' && user.role !== 'Manager'"
+              >
+                {{ user.role }}
+              </span>
+            </div>
+
+            <div class="mobile-user-meta">
+              <div>
+                <span class="meta-label">Team:</span>
+                <span class="team-name" [class.unassigned]="!user.teamId">
+                  {{ getTeamName(user.teamId) }}
+                </span>
+              </div>
+
+              <span class="mobile-joined"> Joined {{ formatDate(user.createdAt) }} </span>
+            </div>
+
+            @if (isAdmin()) {
+              <div class="mobile-user-actions">
+                <button type="button" class="action-btn" (click)="openRoleModal(user)">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"></path>
+                  </svg>
+                  Edit Role
+                </button>
+
+                <button type="button" class="action-btn" (click)="openTeamModal(user)">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="9" cy="7" r="4"></circle>
+                    <path d="M19 8v6m-3-3h6"></path>
+                  </svg>
+                  Assign Team
+                </button>
+              </div>
+            }
+          </article>
+        }
+      </div>
+
+      <!-- Pagination -->
+      <div class="users-pagination">
+        <div class="pagination-info">
+          <span>
+            Showing
+            <strong>{{ startItem() }}</strong>–
+            <strong>{{ endItem() }}</strong>
+            of
+            <strong>{{ usersResult()?.totalCount ?? 0 }}</strong>
+          </span>
+
+          <label>
+            Per page:
+
+            <select [value]="pageSize()" (change)="onPageSizeChange(+$any($event.target).value)">
+              <option value="5">5</option>
+              <option value="10">10</option>
+              <option value="25">25</option>
+              <option value="50">50</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="pagination-controls">
+          <button type="button" [disabled]="page() <= 1" (click)="onPageChange(page() - 1)">
+            ← Prev
+          </button>
+
+          <span class="current-page"> {{ page() }} / {{ totalPages() }} </span>
+
+          <button
+            type="button"
+            [disabled]="page() >= totalPages()"
+            (click)="onPageChange(page() + 1)"
+          >
+            Next →
+          </button>
+        </div>
+      </div>
+    }
+  </section>
+
+  <!-- Change Role Modal -->
+  @if (roleModalUser()) {
+    <app-user-role-modal
+      [user]="roleModalUser()"
+      (closed)="closeRoleModal()"
+      (succeeded)="onModalSuccess()"
+    >
+    </app-user-role-modal>
+  }
+
+  <!-- Assign Team Modal -->
+  @if (teamModalUser()) {
+    <app-user-team-modal
+      [user]="teamModalUser()"
+      (closed)="closeTeamModal()"
+      (succeeded)="onModalSuccess()"
+    >
+    </app-user-team-modal>
+  }
+</div>

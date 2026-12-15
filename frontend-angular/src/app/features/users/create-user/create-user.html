@@ -1,0 +1,109 @@
+<div class="create-user-page">
+  <div class="page-header">
+    <div>
+      <button type="button" class="back-btn" (click)="cancel()">← Back to Users</button>
+
+      <h1>Create New User</h1>
+      <p>Create a new account and assign the user to a team.</p>
+    </div>
+  </div>
+
+  <div class="form-card">
+    <div class="form-card-header">
+      <h2>User Information</h2>
+      <p>Enter the information for the new user.</p>
+    </div>
+
+    @if (error()) {
+      <div class="alert alert-error">
+        {{ error() }}
+      </div>
+    }
+
+    @if (success()) {
+      <div class="alert alert-success">
+        {{ success() }}
+      </div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="onSubmit()">
+      <!-- Name -->
+      <div class="form-group">
+        <label for="name">Full Name</label>
+
+        <input id="name" type="text" formControlName="name" placeholder="Enter full name" />
+
+        @if (form.controls.name.touched && form.controls.name.invalid) {
+          <small class="field-error">
+            @if (form.controls.name.hasError('required')) {
+              Name is required.
+            } @else {
+              Name must contain at least 2 characters.
+            }
+          </small>
+        }
+      </div>
+
+      <!-- Email -->
+      <div class="form-group">
+        <label for="email">Email Address</label>
+
+        <input id="email" type="email" formControlName="email" placeholder="Enter email address" />
+
+        @if (form.controls.email.touched && form.controls.email.invalid) {
+          <small class="field-error"> Please enter a valid email address. </small>
+        }
+      </div>
+
+      <!-- Password -->
+      <div class="form-group">
+        <label for="password">Password</label>
+
+        <input
+          id="password"
+          type="password"
+          formControlName="password"
+          placeholder="Enter password"
+        />
+
+        @if (form.controls.password.touched && form.controls.password.invalid) {
+          <small class="field-error"> Password must contain at least 8 characters. </small>
+        }
+      </div>
+
+      <!-- Team -->
+      <div class="form-group">
+        <label for="teamId">Assign Team</label>
+
+        <select id="teamId" formControlName="teamId">
+          <option value="">No Team</option>
+
+          @for (team of teams(); track team.id) {
+            <option [value]="team.id">
+              {{ team.name }}
+            </option>
+          }
+        </select>
+
+        @if (isLoadingTeams()) {
+          <small>Loading teams...</small>
+        }
+      </div>
+
+      <!-- Actions -->
+      <div class="form-actions">
+        <button type="button" class="cancel-btn" (click)="cancel()" [disabled]="isSubmitting()">
+          Cancel
+        </button>
+
+        <button type="submit" class="submit-btn" [disabled]="isSubmitting() || isLoadingTeams()">
+          @if (isSubmitting()) {
+            Creating...
+          } @else {
+            Create User
+          }
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

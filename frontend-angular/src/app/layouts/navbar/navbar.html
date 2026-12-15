@@ -1,0 +1,88 @@
+
+<header class="navbar">
+
+  <!-- Left side -->
+  <div class="navbar-left">
+    <button
+      type="button"
+      class="menu-button"
+      (click)="menuClick.emit()"
+      aria-label="Open sidebar menu"
+    >
+      <svg viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="2"
+        stroke-linecap="round">
+        <path d="M4 6h16M4 12h16M4 18h16"/>
+      </svg>
+    </button>
+
+    <div class="welcome-text">
+      <span>
+        Welcome,
+        <strong>{{ user()?.name || 'User' }}</strong>
+      </span>
+    </div>
+  </div>
+
+  <!-- Right side -->
+  <div class="navbar-right">
+
+    <!-- Notifications -->
+    <a
+      routerLink="/notifications"
+      class="notification-link"
+      title="Notifications"
+      aria-label="View notifications"
+    >
+      <svg viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
+        <path d="M10 21h4"/>
+      </svg>
+
+      @if (unreadCount() > 0) {
+        <span class="notification-badge">
+          {{ unreadCount() > 99 ? '99+' : unreadCount() }}
+        </span>
+      }
+    </a>
+
+    <div class="navbar-divider"></div>
+
+    <!-- User information -->
+    <div class="navbar-user">
+      <div
+        class="user-avatar"
+        [title]="user()?.name + ' (' + user()?.role + ')'"
+      >
+        {{ userInitials }}
+      </div>
+
+      <div class="user-info">
+        <p>{{ user()?.name }}</p>
+        <span>{{ user()?.email }}</span>
+      </div>
+    </div>
+
+    <!-- Logout -->
+    <button
+      type="button"
+      class="logout-button"
+      (click)="logout()"
+      [disabled]="isLoggingOut()"
+      title="Sign Out"
+    >
+      <svg viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+        <path d="M16 17l5-5-5-5"/>
+        <path d="M21 12H9"/>
+      </svg>
+
+      <span>{{ isLoggingOut() ? 'Logging out...' : 'Logout' }}</span>
+    </button>
+
+  </div>
+</header>

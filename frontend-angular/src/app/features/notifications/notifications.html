@@ -1,0 +1,106 @@
+<div class="notifications-page">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">ACTIVITY CENTER</span>
+      <h1>Notifications</h1>
+      <p>Stay updated with your task activities.</p>
+    </div>
+
+    <button
+      type="button"
+      class="mark-all-btn"
+      [disabled]="unreadCount() === 0 || markingAllAsRead()"
+      (click)="markAllAsRead()"
+    >
+      {{ markingAllAsRead() ? 'Updating...' : 'Mark all as read' }}
+    </button>
+  </header>
+
+  <section class="notification-summary">
+    <div>
+      <span class="summary-label">Total notifications</span>
+      <strong>{{ notifications().length }}</strong>
+    </div>
+
+    <div>
+      <span class="summary-label">Unread notifications</span>
+      <strong>{{ unreadCount() }}</strong>
+    </div>
+  </section>
+
+  @if (error()) {
+    <div class="error-message" role="alert">
+      <p>{{ error() }}</p>
+      <button type="button" (click)="loadNotifications()">Try again</button>
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p>Loading notifications...</p>
+    </div>
+  } @else if (!hasNotifications()) {
+    <div class="empty-state">
+      <div class="empty-icon">🔔</div>
+      <h2>No notifications yet</h2>
+      <p>When something happens with your tasks, you'll see it here.</p>
+    </div>
+  } @else {
+    <section class="notifications-card">
+      <div class="notifications-card-header">
+        <h2>Recent activity</h2>
+        <span>{{ notifications().length }} notifications</span>
+      </div>
+
+      <div class="notifications-list">
+        @for (notification of notifications(); track trackById($index, notification)) {
+          <article class="notification-item" [class.unread]="!notification.isRead">
+            <div class="notification-icon">
+              {{ getNotificationIcon(notification.type) }}
+            </div>
+
+            <div class="notification-content">
+              <div class="notification-meta">
+                <span class="notification-type">
+                  {{ getNotificationLabel(notification.type) }}
+                </span>
+
+                @if (!notification.isRead) {
+                  <span class="unread-indicator">New</span>
+                }
+              </div>
+
+              <p class="notification-message">
+                {{ notification.message }}
+              </p>
+
+              <span class="notification-date">
+                {{ notification.createdAt | date: 'medium' }}
+              </span>
+
+              @if (notification.taskId) {
+                <button type="button" class="view-task-btn" (click)="openRelatedTask(notification)">
+                  View task
+                </button>
+              }
+            </div>
+
+            @if (!notification.isRead) {
+              <button
+                type="button"
+                class="mark-read-btn"
+                [disabled]="updatingNotificationId() === notification.id"
+                (click)="markAsRead(notification)"
+              >
+                {{ updatingNotificationId() === notification.id ? 'Updating...' : 'Mark as read' }}
+              </button>
+            } @else {
+              <span class="read-label">Read</span>
+            }
+          </article>
+        }
+      </div>
+    </section>
+  }
+</div>

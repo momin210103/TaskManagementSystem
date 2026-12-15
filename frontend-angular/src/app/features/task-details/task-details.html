@@ -1,0 +1,488 @@
+<div class="task-details-page">
+  <header class="page-header">
+    <button type="button" class="back-btn" (click)="goBack()">← Back to Dashboard</button>
+
+    <h1>Task Details</h1>
+    <p>View task information and assignments.</p>
+  </header>
+
+  @if (isLoading()) {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p>Loading task details...</p>
+    </div>
+  } @else if (error()) {
+    <div class="error-message">
+      <p>{{ error() }}</p>
+      <button type="button" (click)="goBack()">Back to Tasks</button>
+    </div>
+  } @else if (task(); as currentTask) {
+    <section class="details-card">
+      <div class="details-header">
+        <div>
+          <span class="eyebrow">TASK INFORMATION</span>
+          <h2>{{ currentTask.title }}</h2>
+        </div>
+
+        <span
+          class="priority-badge"
+          [class.low]="currentTask.priority === 'Low'"
+          [class.medium]="currentTask.priority === 'Medium'"
+          [class.high]="currentTask.priority === 'High'"
+        >
+          {{ currentTask.priority }} Priority
+        </span>
+      </div>
+      <nav class="details-tabs" aria-label="Task details sections">
+        <button
+          type="button"
+          [class.active]="activeTab() === 'overview'"
+          (click)="setActiveTab('overview')"
+        >
+          Overview
+        </button>
+
+        <button
+          type="button"
+          [class.active]="activeTab() === 'submissions'"
+          (click)="setActiveTab('submissions')"
+        >
+          Submissions
+          <span class="tab-count">{{ submissions().length }}</span>
+        </button>
+
+        <button
+          type="button"
+          [class.active]="activeTab() === 'attachments'"
+          (click)="setActiveTab('attachments')"
+        >
+          Attachments
+        </button>
+      </nav>
+
+      @if (activeTab() === 'submissions') {
+        <section class="submissions-section">
+          <div class="submission-heading">
+            <div>
+              <h2>Task Submissions</h2>
+              <p>Review submitted work and submission history.</p>
+            </div>
+
+            <span class="submission-count"> {{ submissions().length }} submissions </span>
+          </div>
+
+          <!-- Assigned user submission form -->
+          @if (isAssignedUser()) {
+            <form class="submission-form" (ngSubmit)="submitWork()">
+              <h3>Submit Your Work</h3>
+
+              <label for="submission-description">Description</label>
+
+              <textarea
+                id="submission-description"
+                rows="4"
+                maxlength="2000"
+                required
+                [value]="submissionDescription()"
+                (input)="submissionDescription.set($any($event.target).value)"
+                placeholder="Describe the work you have completed..."
+              ></textarea>
+
+              <label for="submission-files">Upload Files</label>
+
+              <input
+                id="submission-files"
+                type="file"
+                multiple
+                accept=".pdf,.jpg,.jpeg,.png,.docx"
+                (change)="onFilesSelected($event)"
+              />
+
+              @if (selectedFiles().length > 0) {
+                <div class="selected-files">
+                  @for (file of selectedFiles(); track $index; let i = $index) {
+                    <div class="selected-file">
+                      <span>{{ file.name }}</span>
+                      <button
+                        type="button"
+                        (click)="removeSelectedFile(i)"
+                        aria-label="Remove selected file"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  }
+                </div>
+              }
+
+              <div class="submission-form-footer">
+                <span>{{ selectedFiles().length }} files selected</span>
+
+                <button
+                  type="submit"
+                  [disabled]="
+                    isSubmittingWork() ||
+                    !submissionDescription().trim() ||
+                    selectedFiles().length === 0
+                  "
+                >
+                  {{ isSubmittingWork() ? 'Submitting...' : 'Submit Work' }}
+                </button>
+              </div>
+            </form>
+          }
+
+          <!-- Submission loading -->
+          @if (isLoadingSubmissions()) {
+            <div class="submission-empty">
+              <p>Loading submissions...</p>
+            </div>
+          } @else if (submissions().length === 0) {
+            <div class="submission-empty">
+              <h3>No submissions yet</h3>
+              <p>Submitted work will appear here.</p>
+            </div>
+          } @else {
+            <div class="submission-list">
+              @for (submission of submissions(); track submission.id) {
+                <article class="submission-card">
+                  <div class="submission-card-header">
+                    <div>
+                      <h3>Submission</h3>
+                      <span>{{ formatDateTime(submission.submittedAt) }}</span>
+                    </div>
+
+                    <span
+                      class="review-status"
+                      [class.pending]="submission.reviewStatus === 'Pending'"
+                      [class.approved]="submission.reviewStatus === 'Approved'"
+                      [class.changes]="submission.reviewStatus === 'ChangesRequested'"
+                    >
+                      {{ submission.reviewStatus }}
+                    </span>
+                  </div>
+
+                  <p class="submission-description">
+                    {{ submission.description }}
+                  </p>
+
+                  @if (submission.files.length > 0) {
+                    <div class="submission-files">
+                      <h4>Submitted Files</h4>
+
+                      @for (file of submission.files; track file.id) {
+                        <div class="submission-file">
+                          <div>
+                            <strong>{{ file.fileName }}</strong>
+                            <span>{{ (file.fileSize / 1024).toFixed(1) }} KB</span>
+                          </div>
+
+                          <button
+                            type="button"
+                            (click)="downloadSubmissionFile(submission.id, file.id, file.fileName)"
+                          >
+                            Download
+                          </button>
+                        </div>
+                      }
+                    </div>
+                  }
+
+                  @if (submission.reviewComment) {
+                    <div class="review-comment">
+                      <strong>Review Feedback</strong>
+                      <p>{{ submission.reviewComment }}</p>
+                    </div>
+                  }
+
+                  @if (submission.reviewedAt) {
+                    <p class="reviewed-date">
+                      Reviewed: {{ formatDateTime(submission.reviewedAt) }}
+                    </p>
+                  }
+
+                  @if (canReviewSubmission() && submission.reviewStatus === 'Pending') {
+                    @if (reviewingSubmissionId() !== submission.id) {
+                      <div class="review-actions">
+                        <button type="button" (click)="startReview(submission)">
+                          Review Submission
+                        </button>
+                      </div>
+                    } @else {
+                      <div class="review-form">
+                        <h4>Review Submission</h4>
+
+                        <label for="review-status">Decision</label>
+
+                        <select
+                          id="review-status"
+                          [value]="reviewStatus()"
+                          (change)="reviewStatus.set($any($event.target).value)"
+                        >
+                          <option value="Approved">Approve</option>
+                          <option value="ChangesRequested">Request Changes</option>
+                        </select>
+
+                        <label for="review-comment">Review Comment</label>
+
+                        <textarea
+                          id="review-comment"
+                          rows="3"
+                          maxlength="1000"
+                          [value]="reviewComment()"
+                          (input)="reviewComment.set($any($event.target).value)"
+                          placeholder="Provide feedback..."
+                        ></textarea>
+
+                        <div class="review-form-actions">
+                          <button type="button" (click)="cancelReview()" [disabled]="isReviewing()">
+                            Cancel
+                          </button>
+
+                          <button
+                            type="button"
+                            (click)="submitReview(submission.id)"
+                            [disabled]="
+                              isReviewing() ||
+                              (reviewStatus() === 'ChangesRequested' && !reviewComment().trim())
+                            "
+                          >
+                            {{ isReviewing() ? 'Saving...' : 'Submit Review' }}
+                          </button>
+                        </div>
+                      </div>
+                    }
+                  }
+                </article>
+              }
+            </div>
+          }
+        </section>
+      }
+
+      @if (activeTab() === 'attachments') {
+        <section class="attachments-section">
+          <div class="attachment-heading">
+            <div>
+              <h2>Task Attachments</h2>
+              <p>Files and documents related to this task.</p>
+            </div>
+
+            <span class="attachment-count"> {{ attachments().length }} files </span>
+          </div>
+
+          @if (canManageAttachments()) {
+            <div class="attachment-upload">
+              <h3>Upload Attachment</h3>
+
+              <input
+                type="file"
+                accept=".pdf,.jpg,.jpeg,.png,.docx"
+                (change)="onAttachmentSelected($event)"
+              />
+
+              @if (selectedAttachmentFile(); as file) {
+                <p class="selected-attachment">Selected: {{ file.name }}</p>
+              }
+
+              <button
+                type="button"
+                (click)="uploadAttachment()"
+                [disabled]="!selectedAttachmentFile() || isUploadingAttachment()"
+              >
+                {{ isUploadingAttachment() ? 'Uploading...' : 'Upload File' }}
+              </button>
+            </div>
+          }
+
+          @if (attachmentError()) {
+            <div class="attachment-error">
+              {{ attachmentError() }}
+            </div>
+          }
+
+          @if (isLoadingAttachments()) {
+            <div class="attachment-loading">Loading attachments...</div>
+          } @else if (attachments().length === 0) {
+            <div class="attachment-empty">
+              <h3>No attachments yet</h3>
+              <p>Uploaded task files will appear here.</p>
+            </div>
+          } @else {
+            <div class="attachment-list">
+              @for (attachment of attachments(); track attachment.id) {
+                <article class="attachment-card">
+                  <div class="attachment-info">
+                    <strong>{{ attachment.fileName }}</strong>
+                    <span>
+                      {{ (attachment.fileSize / 1024).toFixed(1) }} KB ·
+                      {{ attachment.uploadedAt | date: 'medium' }}
+                    </span>
+                  </div>
+
+                  <div class="attachment-actions">
+                    <button type="button" (click)="downloadAttachment(attachment)">Download</button>
+
+                    @if (canManageAttachments()) {
+                      <button
+                        type="button"
+                        class="delete-attachment"
+                        (click)="deleteAttachment(attachment)"
+                        [disabled]="deletingAttachmentId() === attachment.id"
+                      >
+                        {{ deletingAttachmentId() === attachment.id ? 'Deleting...' : 'Delete' }}
+                      </button>
+                    }
+                  </div>
+                </article>
+              }
+            </div>
+          }
+        </section>
+      }
+
+      <div class="details-section">
+        <h3>Description</h3>
+        <p>{{ currentTask.description || 'No description provided.' }}</p>
+      </div>
+
+      <div class="details-grid">
+        <div class="detail-item">
+          <label>Status</label>
+          <span>{{ currentTask.status }}</span>
+        </div>
+
+        <div class="detail-item">
+          <label>Deadline</label>
+          <span>{{ formatDate(currentTask.deadline) }}</span>
+        </div>
+
+        <div class="detail-item">
+          <label>Assigned To</label>
+          <span>{{ currentTask.assignedToName || 'Unassigned' }}</span>
+        </div>
+
+        <div class="detail-item">
+          <label>Team</label>
+          <span>{{ currentTask.teamName || '—' }}</span>
+        </div>
+
+        <div class="detail-item">
+          <label>Created At</label>
+          <span>{{ formatDate(currentTask.createdAt) }}</span>
+        </div>
+
+        <div class="detail-item">
+          <label>Last Updated</label>
+          <span>{{ formatDate(currentTask.updatedAt) }}</span>
+        </div>
+      </div>
+      <!-- Comments Section -->
+      <section class="comments-card">
+        <div class="comments-header">
+          <div class="comments-title">
+            <span class="comment-icon">▤</span>
+            <h2>Comments</h2>
+            <span class="comment-count">{{ comments().length }}</span>
+          </div>
+        </div>
+
+        <!-- Add Comment -->
+        <form class="comment-form" (ngSubmit)="addComment()">
+          <label for="new-comment">Add a comment</label>
+
+          <textarea
+            id="new-comment"
+            rows="3"
+            maxlength="2000"
+            required
+            [value]="newComment()"
+            (input)="onCommentChange($any($event.target).value)"
+            placeholder="Write your discussion point, update, or question..."
+          ></textarea>
+
+          <div class="comment-form-footer">
+            <span>{{ newComment().length }} / 2000</span>
+
+            <button type="submit" [disabled]="isSubmittingComment() || !newComment().trim()">
+              {{ isSubmittingComment() ? 'Posting...' : 'Post Comment' }}
+            </button>
+          </div>
+        </form>
+
+        <!-- Comments List -->
+        <div class="comments-list">
+          @if (comments().length === 0) {
+            <div class="empty-comments">
+              <h3>No comments yet</h3>
+              <p>Be the first to post an update or note on this task.</p>
+            </div>
+          }
+
+          @for (comment of comments(); track comment.id) {
+            <article class="comment-item">
+              <div class="comment-avatar">
+                {{ getInitials(comment.userName) }}
+              </div>
+
+              <div class="comment-content">
+                <div class="comment-meta">
+                  <div>
+                    <strong>{{ comment.userName }}</strong>
+                    <span>{{ formatDateTime(comment.createdAt) }}</span>
+                  </div>
+
+                  @if (canDeleteComment(comment)) {
+                    <button
+                      type="button"
+                      class="delete-comment-btn"
+                      title="Delete comment"
+                      (click)="askDeleteComment(comment.id)"
+                    >
+                      Delete
+                    </button>
+                  }
+                </div>
+
+                <p>{{ comment.content }}</p>
+              </div>
+            </article>
+          }
+        </div>
+      </section>
+
+      <!-- Delete Comment Confirmation -->
+      @if (deletingCommentId()) {
+        <div class="comment-confirm-backdrop">
+          <section class="comment-confirm-dialog" role="alertdialog" aria-modal="true">
+            <h3>Delete Comment</h3>
+            <p>Are you sure you want to delete this comment?</p>
+
+            <div>
+              <button
+                type="button"
+                (click)="cancelDeleteComment()"
+                [disabled]="isDeletingComment()"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                class="danger-btn"
+                (click)="confirmDeleteComment()"
+                [disabled]="isDeletingComment()"
+              >
+                {{ isDeletingComment() ? 'Deleting...' : 'Delete Comment' }}
+              </button>
+            </div>
+          </section>
+        </div>
+      }
+
+      <!-- <div class="details-footer">
+        <button type="button" class="back-btn" (click)="goBack()">Back to Tasks</button>
+      </div> -->
+    </section>
+  }
+</div>
