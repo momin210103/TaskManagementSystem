@@ -84,10 +84,70 @@
             </option>
           }
         </select>
+
+        <button type="button" class="save-view-btn" (click)="openSaveFilter()">
+          + Save View
+        </button>
+
+        @if (hasActiveFilters()) {
+          <button type="button" class="clear-filters-btn" (click)="clearFilters()">
+            Clear Filters
+          </button>
+        }
       </div>
 
       <span class="task-count">{{ totalCount() }} Tasks</span>
     </div>
+
+    @if (overdueOnly() || deadlineFilter() || deadlineFromFilter() || savedFilters().length > 0 || isSavingFilter()) {
+      <div class="saved-filters-bar">
+        @if (overdueOnly()) {
+          <span class="active-badge danger">Overdue Only</span>
+        }
+        @if (deadlineFilter()) {
+          <span class="active-badge">Due: {{ deadlineFilter() }}</span>
+        }
+        @if (deadlineFromFilter()) {
+          <span class="active-badge">From: {{ deadlineFromFilter() }}</span>
+        }
+
+        @if (isSavingFilter()) {
+          <div class="save-filter-inline">
+            <input
+              type="text"
+              placeholder="View name..."
+              maxlength="40"
+              [value]="newFilterName()"
+              (input)="newFilterName.set($any($event.target).value)"
+              (keydown.enter)="confirmSaveFilter()"
+            />
+            <button type="button" class="save-confirm-btn" (click)="confirmSaveFilter()">Save</button>
+            <button type="button" class="clear-filters-btn" (click)="cancelSaveFilter()">Cancel</button>
+          </div>
+        }
+
+        @if (savedFilters().length > 0) {
+          <div class="saved-chips">
+            <span class="saved-label">Saved:</span>
+            @for (preset of savedFilters(); track preset.id) {
+              <span class="saved-chip">
+                <button type="button" class="saved-chip-apply" (click)="applySavedFilter(preset)">
+                  {{ preset.name }}
+                </button>
+                <button
+                  type="button"
+                  class="saved-chip-remove"
+                  [attr.aria-label]="'Remove ' + preset.name"
+                  (click)="removeSavedFilter(preset.id, $event)"
+                >
+                  ×
+                </button>
+              </span>
+            }
+          </div>
+        }
+      </div>
+    }
 
     <!-- Loading -->
     @if (isLoading()) {

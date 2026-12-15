@@ -5,6 +5,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
 import {
+  DashboardAnalytics,
   DashboardSummary,
   DashboardTasksResponse,
   DashboardTaskQuery,
@@ -22,6 +23,10 @@ export class DashboardService {
     return this.http.get<DashboardSummary>(`${this.apiUrl}/summary`);
   }
 
+  getAnalytics(): Observable<DashboardAnalytics> {
+    return this.http.get<DashboardAnalytics>(`${this.apiUrl}/analytics`);
+  }
+
   getTasks(query: DashboardTaskQuery): Observable<DashboardTasksResponse> {
     let params = new HttpParams()
       .set('page', query.page)
@@ -35,6 +40,26 @@ export class DashboardService {
 
     if (query.priority) {
       params = params.set('priority', query.priority);
+    }
+
+    if (query.deadline) {
+      params = params.set('deadline', query.deadline);
+    }
+
+    if (query.deadlineFrom) {
+      params = params.set('deadlineFrom', query.deadlineFrom);
+    }
+
+    if (query.deadlineTo) {
+      params = params.set('deadlineTo', query.deadlineTo);
+    }
+
+    if (query.overdueOnly) {
+      params = params.set('overdueOnly', 'true');
+    }
+
+    if (query.excludeDone) {
+      params = params.set('excludeDone', 'true');
     }
 
     return this.http.get<DashboardTasksResponse>(`${this.apiUrl}/tasks`, { params });

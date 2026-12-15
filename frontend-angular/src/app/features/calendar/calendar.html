@@ -1,0 +1,278 @@
+<div class="calendar-page">
+  <header class="calendar-header">
+    <div>
+      <h1>Task Calendar &amp; Timeline</h1>
+      <p>Track deadlines visually across month and chronological timeline views</p>
+    </div>
+
+    <div class="view-switcher" role="tablist" aria-label="Calendar view mode">
+      <button
+        type="button"
+        role="tab"
+        [class.active]="viewMode() === 'month'"
+        [attr.aria-selected]="viewMode() === 'month'"
+        (click)="viewMode.set('month')"
+      >
+        Month Grid
+      </button>
+      <button
+        type="button"
+        role="tab"
+        [class.active]="viewMode() === 'timeline'"
+        [attr.aria-selected]="viewMode() === 'timeline'"
+        (click)="viewMode.set('timeline')"
+      >
+        Timeline
+      </button>
+    </div>
+  </header>
+
+  @if (error()) {
+    <div class="error-banner" role="alert">
+      <span>{{ error() }}</span>
+      <button type="button" (click)="loadTasks()">Retry</button>
+    </div>
+  }
+
+  <section class="calendar-toolbar">
+    <div class="month-controls">
+      <button type="button" class="nav-btn" (click)="previousMonth()" aria-label="Previous month">
+        ←
+      </button>
+      <h2>{{ monthLabel() }}</h2>
+      <button type="button" class="nav-btn" (click)="nextMonth()" aria-label="Next month">
+        →
+      </button>
+      <button type="button" class="today-btn" (click)="goToToday()">Today</button>
+    </div>
+
+    <div class="calendar-filters">
+      <select
+        aria-label="Filter calendar by status"
+        [value]="statusFilter()"
+        (change)="onStatusFilterChange($any($event.target).value)"
+      >
+        <option value="">All Statuses</option>
+        @for (option of statusOptions; track option.value) {
+          <option [value]="option.value">{{ option.label }}</option>
+        }
+      </select>
+
+      <select
+        aria-label="Filter calendar by priority"
+        [value]="priorityFilter()"
+        (change)="onPriorityFilterChange($any($event.target).value)"
+      >
+        <option value="">All Priorities</option>
+        @for (option of priorityOptions; track option.value) {
+          <option [value]="option.value">{{ option.label }}</option>
+        }
+      </select>
+
+      <span class="total-badge">{{ tasks().length }} tasks in range</span>
+    </div>
+  </section>
+
+  @if (isLoading()) {
+    <div class="loading-box">
+      <div class="spinner"></div>
+      <p>Loading task deadlines...</p>
+    </div>
+  } @else if (viewMode() === 'month') {
+    <section class="month-grid-container" aria-label="Monthly deadline calendar">
+      <div class="weekdays-row">
+        @for (day of weekdays; track day) {
+          <div class="weekday-cell">{{ day }}</div>
+        }
+      </div>
+
+      <div class="days-grid">
+        @for (cell of calendarDays(); track cell.isoDate) {
+          <div
+            class="day-cell"
+            [class.outside-month]="!cell.inCurrentMonth"
+            [class.today]="cell.isToday"
+          >
+            <div class="day-header">
+              <span class="day-number">{{ cell.dayNumber }}</span>
+              @if (cell.tasks.length > 0) {
+                <span class="day-count">{{ cell.tasks.length }}</span>
+              }
+            </div>
+
+            <div class="day-tasks">
+              @for (
+                task of isDayExpanded(cell.isoDate) ? cell.tasks : cell.tasks.slice(0, 3);
+                track task.id
+              ) {
+                <button
+                  type="button"
+                  class="task-pill"
+                  [class.priority-high]="task.priority === 'High'"
+                  [class.priority-medium]="task.priority === 'Medium'"
+                  [class.priority-low]="task.priority === 'Low'"
+                  [class.status-done]="task.status === 'Done'"
+                  [class.overdue]="isOverdue(task)"
+                  [title]="task.title + ' (' + getStatusLabel(task.status) + ')'"
+                  (click)="openTaskDrawer(task)"
+                >
+                  <span class="pill-dot"></span>
+                  <span class="pill-title">{{ task.title }}</span>
+                </button>
+              }
+
+              @if (cell.tasks.length > 3) {
+                <button
+                  type="button"
+                  class="more-btn"
+                  (click)="toggleExpandDay(cell.isoDate, $event)"
+                >
+                  {{ isDayExpanded(cell.isoDate) ? 'Show less' : '+' + (cell.tasks.length - 3) + ' more' }}
+                </button>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </section>
+  } @else {
+    <section class="timeline-container" aria-label="Chronological task timeline">
+      @if (timelineGroups().length === 0) {
+        <div class="empty-timeline">
+          <h3>No tasks scheduled in this window</h3>
+          <p>Try navigating to another month or adjusting your status/priority filters.</p>
+        </div>
+      } @else {
+        @for (group of timelineGroups(); track group.isoDate) {
+          <div class="timeline-group">
+            <div class="timeline-date" [class.today]="group.isToday" [class.overdue]="group.isOverdue">
+              <span class="date-dot"></span>
+              <strong>{{ group.label }}</strong>
+              @if (group.isToday) {
+                <span class="tag today-tag">Today</span>
+              } @else if (group.isOverdue) {
+                <span class="tag overdue-tag">Overdue</span>
+              }
+            </div>
+
+            <div class="timeline-cards">
+              @for (task of group.tasks; track task.id) {
+                <button type="button" class="timeline-card" (click)="openTaskDrawer(task)">
+                  <div class="timeline-card-top">
+                    <h3>{{ task.title }}</h3>
+                    <span
+                      class="priority-badge"
+                      [class.high]="task.priority === 'High'"
+                      [class.medium]="task.priority === 'Medium'"
+                      [class.low]="task.priority === 'Low'"
+                    >
+                      {{ task.priority }}
+                    </span>
+                  </div>
+
+                  <div class="timeline-card-meta">
+                    <span
+                      class="status-badge"
+                      [class.todo]="task.status === 'ToDo'"
+                      [class.progress]="task.status === 'InProgress'"
+                      [class.done]="task.status === 'Done'"
+                    >
+                      {{ getStatusLabel(task.status) }}
+                    </span>
+                    <span>{{ task.assignedToName || 'Unassigned' }}</span>
+                    @if (task.teamName) {
+                      <span>· {{ task.teamName }}</span>
+                    }
+                  </div>
+                </button>
+              }
+            </div>
+          </div>
+        }
+      }
+    </section>
+  }
+</div>
+
+<!-- Quick-Open Task Drawer -->
+@if (selectedTask(); as task) {
+  <div class="drawer-backdrop" (click)="closeDrawer()">
+    <aside
+      class="task-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Quick task details"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="drawer-header">
+        <div>
+          <span class="drawer-eyebrow">TASK QUICK VIEW</span>
+          <h2>{{ task.title }}</h2>
+        </div>
+
+        <button type="button" class="drawer-close" (click)="closeDrawer()" aria-label="Close drawer">
+          ×
+        </button>
+      </div>
+
+      <div class="drawer-badges">
+        <span
+          class="priority-badge"
+          [class.high]="task.priority === 'High'"
+          [class.medium]="task.priority === 'Medium'"
+          [class.low]="task.priority === 'Low'"
+        >
+          {{ task.priority }} Priority
+        </span>
+
+        @if (isOverdue(task)) {
+          <span class="tag overdue-tag">Overdue</span>
+        }
+      </div>
+
+      <div class="drawer-section">
+        <label for="drawer-status-select">Status</label>
+        <select
+          id="drawer-status-select"
+          [value]="task.status"
+          [disabled]="isUpdatingStatus()"
+          (change)="updateDrawerTaskStatus($any($event.target).value)"
+        >
+          @for (option of statusOptions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="drawer-section">
+        <h3>Description</h3>
+        <p>{{ task.description || 'No description provided.' }}</p>
+      </div>
+
+      <dl class="drawer-meta-grid">
+        <div>
+          <dt>Deadline</dt>
+          <dd>{{ formatFullDate(task.deadline) }}</dd>
+        </div>
+        <div>
+          <dt>Assignee</dt>
+          <dd>{{ task.assignedToName || 'Unassigned' }}</dd>
+        </div>
+        <div>
+          <dt>Team</dt>
+          <dd>{{ task.teamName || '—' }}</dd>
+        </div>
+        <div>
+          <dt>Assigned By</dt>
+          <dd>{{ task.assignedByName || '—' }}</dd>
+        </div>
+      </dl>
+
+      <div class="drawer-footer">
+        <button type="button" class="open-details-btn" (click)="openFullTaskDetails(task.id)">
+          Open Full Task Details →
+        </button>
+      </div>
+    </aside>
+  </div>
+}

@@ -25,6 +25,11 @@ export interface TaskQuery {
   pageSize: number;
   status?: string;
   priority?: string;
+  deadline?: string;
+  deadlineFrom?: string;
+  deadlineTo?: string;
+  overdueOnly?: boolean;
+  excludeDone?: boolean;
   sortBy?: string;
   sortDirection?: string;
 }

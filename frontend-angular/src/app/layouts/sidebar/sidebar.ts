@@ -50,6 +50,12 @@ export class Sidebar {
       roles: ['Admin', 'Manager', 'User']
     },
     {
+      label: 'Calendar',
+      path: '/calendar',
+      icon: 'calendar',
+      roles: ['Admin', 'Manager', 'User']
+    },
+    {
       label: 'Notifications',
       path: '/notifications',
       icon: 'bell',

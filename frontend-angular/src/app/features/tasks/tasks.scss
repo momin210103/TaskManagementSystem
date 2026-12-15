@@ -882,3 +882,127 @@ select:focus-visible {
     animation-iteration-count: infinite !important;
   }
 }
+
+.save-view-btn,
+.clear-filters-btn {
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.save-view-btn {
+  border: 1px dashed #94a3b8;
+  background: #fff;
+  color: var(--brand);
+
+  &:hover {
+    background: var(--brand-soft);
+    border-color: var(--brand);
+  }
+}
+
+.clear-filters-btn {
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  color: var(--muted);
+
+  &:hover {
+    background: #f1f5f9;
+    color: var(--ink);
+  }
+}
+
+.saved-filters-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-alt);
+}
+
+.active-badge {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 700;
+
+  &.danger {
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+}
+
+.save-filter-inline,
+.saved-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.save-filter-inline input {
+  padding: 5px 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.save-confirm-btn {
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: #0f766e;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.saved-label {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.saved-chip {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #fff;
+}
+
+.saved-chip-apply {
+  border: 0;
+  background: transparent;
+  padding: 3px 6px 3px 10px;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--brand);
+  }
+}
+
+.saved-chip-remove {
+  border: 0;
+  background: transparent;
+  padding: 3px 8px 3px 2px;
+  color: var(--faint);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--danger);
+  }
+}

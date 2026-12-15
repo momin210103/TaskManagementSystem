@@ -6,13 +6,23 @@
       <p>Overview of team progress, task metrics, and deadlines</p>
     </div>
 
-    <a routerLink="/tasks" class="manage-tasks-btn">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <rect x="3" y="3" width="18" height="18" rx="2"></rect>
-        <path d="m8 12 3 3 5-6"></path>
-      </svg>
-      Manage Tasks
-    </a>
+    <div class="header-actions">
+      <a routerLink="/calendar" class="calendar-link-btn">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="17" rx="2"></rect>
+          <path d="M16 2v4M8 2v4M3 10h18"></path>
+        </svg>
+        Calendar View
+      </a>
+
+      <a routerLink="/tasks" class="manage-tasks-btn">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+          <path d="m8 12 3 3 5-6"></path>
+        </svg>
+        Manage Tasks
+      </a>
+    </div>
   </header>
 
   <!-- Error Message -->
@@ -48,7 +58,14 @@
       }
     } @else {
       @for (card of statCards(); track card.title) {
-        <article class="stat-card">
+        <button
+          type="button"
+          class="stat-card stat-card-btn"
+          [class.active]="activeKpiKey() === card.key"
+          [attr.aria-pressed]="activeKpiKey() === card.key"
+          [title]="'Click to filter tasks by ' + card.title"
+          (click)="onKpiCardClick(card.key)"
+        >
           <div class="stat-info">
             <p>{{ card.title }}</p>
             <h2>{{ card.value }}</h2>
@@ -106,10 +123,18 @@
               }
             }
           </div>
-        </article>
+        </button>
       }
     }
   </section>
+
+  <!-- Interactive Analytics & Trends -->
+  <app-dashboard-charts
+    [analytics]="analytics()"
+    [isLoading]="isLoading()"
+    (statusSelected)="onChartStatusSelected($event)"
+    (prioritySelected)="onChartPrioritySelected($event)"
+  />
 
   <!-- Task Overview -->
   <section class="task-overview">
@@ -164,11 +189,72 @@
           <option value="Priority-desc">Priority</option>
           <option value="Title-asc">Title (A-Z)</option>
         </select>
+
+        <button type="button" class="save-view-btn" (click)="openSaveFilter()">
+          + Save View
+        </button>
       </div>
     </div>
 
+    <!-- Active Filter & Saved Views Bar -->
+    @if (hasActiveFilters() || savedFilters().length > 0 || isSavingFilter()) {
+      <div class="saved-filters-bar">
+        @if (hasActiveFilters()) {
+          <div class="active-filter-group">
+            <span class="active-filter-pill">
+              Filtered: {{ activeFilterLabel() || 'Custom' }}
+            </span>
+
+            <button type="button" class="text-action-btn" (click)="clearAllFilters()">
+              Clear
+            </button>
+
+            <button type="button" class="deep-link-btn" (click)="openInTasksPage()">
+              Open in Tasks →
+            </button>
+          </div>
+        }
+
+        @if (isSavingFilter()) {
+          <div class="save-filter-inline">
+            <input
+              type="text"
+              placeholder="View name..."
+              maxlength="40"
+              [value]="newFilterName()"
+              (input)="newFilterName.set($any($event.target).value)"
+              (keydown.enter)="confirmSaveFilter()"
+            />
+            <button type="button" class="save-confirm-btn" (click)="confirmSaveFilter()">Save</button>
+            <button type="button" class="text-action-btn" (click)="cancelSaveFilter()">Cancel</button>
+          </div>
+        }
+
+        @if (savedFilters().length > 0) {
+          <div class="saved-chips">
+            <span class="saved-label">Saved views:</span>
+            @for (preset of savedFilters(); track preset.id) {
+              <span class="saved-chip">
+                <button type="button" class="saved-chip-apply" (click)="applySavedFilter(preset)">
+                  {{ preset.name }}
+                </button>
+                <button
+                  type="button"
+                  class="saved-chip-remove"
+                  [attr.aria-label]="'Delete saved view ' + preset.name"
+                  (click)="removeSavedFilter(preset.id, $event)"
+                >
+                  ×
+                </button>
+              </span>
+            }
+          </div>
+        }
+      </div>
+    }
+
     <!-- Task Content -->
-    @if (isLoading()) {
+    @if (isLoading() || isLoadingTasks()) {
       <div class="task-skeleton-list">
         @for (item of [1, 2, 3, 4, 5]; track item) {
           <div class="task-skeleton-row">

@@ -1,0 +1,69 @@
+<section class="analytics-section" aria-label="Dashboard analytics and charts">
+  <div class="analytics-header">
+    <div>
+      <h2>Analytics &amp; Trends</h2>
+      <p>Visual task distribution, 30-day velocity, and team workload. Click chart segments to filter.</p>
+    </div>
+
+    <button type="button" class="toggle-charts-btn" (click)="toggleCollapsed()">
+      {{ isCollapsed() ? 'Show Charts' : 'Hide Charts' }}
+    </button>
+  </div>
+
+  @if (!isCollapsed()) {
+    @if (isLoading()) {
+      <div class="charts-grid">
+        @for (item of [1, 2, 3, 4]; track item) {
+          <div class="chart-card chart-skeleton">
+            <div class="skeleton skeleton-heading"></div>
+            <div class="skeleton skeleton-body"></div>
+          </div>
+        }
+      </div>
+    } @else if (analytics(); as data) {
+      <div class="charts-grid" [class.three-col]="!hasTeamWorkload()">
+        <article class="chart-card">
+          <div class="chart-card-header">
+            <h3>Tasks by Status</h3>
+            <span class="chart-badge">{{ totalTasksInAnalytics() }} total</span>
+          </div>
+          <div class="canvas-wrapper">
+            <canvas #statusCanvas aria-label="Tasks by Status chart"></canvas>
+          </div>
+        </article>
+
+        <article class="chart-card">
+          <div class="chart-card-header">
+            <h3>Tasks by Priority</h3>
+            <span class="chart-hint">Click bar to filter</span>
+          </div>
+          <div class="canvas-wrapper">
+            <canvas #priorityCanvas aria-label="Tasks by Priority chart"></canvas>
+          </div>
+        </article>
+
+        <article class="chart-card" [class.span-two]="!hasTeamWorkload()">
+          <div class="chart-card-header">
+            <h3>30-Day Activity Trend</h3>
+            <span class="chart-hint">Created vs Completed</span>
+          </div>
+          <div class="canvas-wrapper">
+            <canvas #trendCanvas aria-label="30-Day Completion Trend chart"></canvas>
+          </div>
+        </article>
+
+        @if (hasTeamWorkload()) {
+          <article class="chart-card">
+            <div class="chart-card-header">
+              <h3>Team Workload</h3>
+              <span class="chart-badge">{{ data.teamWorkload.length }} teams</span>
+            </div>
+            <div class="canvas-wrapper">
+              <canvas #workloadCanvas aria-label="Team Workload chart"></canvas>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  }
+</section>

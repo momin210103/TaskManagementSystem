@@ -1,11 +1,13 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
 
 import { TaskService } from '../../core/services/task';
 import { AuthStateService } from '../../core/services/auth-state';
+import { SavedFilterService, SavedTaskFilter } from '../../core/services/saved-filter';
 
 import { Task } from '../../core/models/task.model';
 
@@ -27,7 +29,10 @@ import { TaskFormModal } from './task-form-modal/task-form-modal';
 export class Tasks {
   private readonly taskService = inject(TaskService);
   private readonly authState = inject(AuthStateService);
-  private readonly router = inject(Router);
+  private readonly savedFilterService = inject(SavedFilterService);
+  private readonly router = inject(Router, { optional: true });
+  private readonly route = inject(ActivatedRoute, { optional: true });
+  private readonly destroyRef = inject(DestroyRef);
 
   // Modal state
   readonly showTaskForm = signal(false);
@@ -48,9 +53,27 @@ export class Tasks {
 
   readonly statusFilter = signal('');
   readonly priorityFilter = signal('');
+  readonly deadlineFilter = signal('');
+  readonly deadlineFromFilter = signal('');
+  readonly overdueOnly = signal(false);
+  readonly excludeDone = signal(false);
 
   readonly sortBy = signal('Deadline');
   readonly sortDirection = signal('asc');
+
+  readonly savedFilters = signal<SavedTaskFilter[]>(this.savedFilterService.getAll());
+  readonly isSavingFilter = signal(false);
+  readonly newFilterName = signal('');
+
+  readonly hasActiveFilters = computed(
+    () =>
+      !!this.statusFilter() ||
+      !!this.priorityFilter() ||
+      !!this.deadlineFilter() ||
+      !!this.deadlineFromFilter() ||
+      this.overdueOnly() ||
+      this.excludeDone(),
+  );
 
   readonly deletingTaskId = signal<string | null>(null);
   readonly isDeleting = signal(false);
@@ -70,7 +93,20 @@ export class Tasks {
   readonly endItem = computed(() => Math.min(this.page() * this.pageSize(), this.totalCount()));
 
   constructor() {
-    this.fetchTasks();
+    if (this.route) {
+      this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+        this.statusFilter.set(params.get('status') ?? '');
+        this.priorityFilter.set(params.get('priority') ?? '');
+        this.deadlineFilter.set(params.get('deadline') ?? '');
+        this.deadlineFromFilter.set(params.get('deadlineFrom') ?? '');
+        this.overdueOnly.set(params.get('overdueOnly') === 'true');
+        this.excludeDone.set(params.get('excludeDone') === 'true');
+        this.page.set(1);
+        this.fetchTasks();
+      });
+    } else {
+      this.fetchTasks();
+    }
   }
 
   // Load tasks
@@ -84,6 +120,10 @@ export class Tasks {
         pageSize: this.pageSize(),
         status: this.statusFilter() || undefined,
         priority: this.priorityFilter() || undefined,
+        deadline: this.deadlineFilter() || undefined,
+        deadlineFrom: this.deadlineFromFilter() || undefined,
+        overdueOnly: this.overdueOnly() || undefined,
+        excludeDone: this.excludeDone() || undefined,
         sortBy: this.sortBy(),
         sortDirection: this.sortDirection(),
       })
@@ -101,6 +141,76 @@ export class Tasks {
           );
         },
       });
+  }
+
+  clearFilters(): void {
+    this.statusFilter.set('');
+    this.priorityFilter.set('');
+    this.deadlineFilter.set('');
+    this.deadlineFromFilter.set('');
+    this.overdueOnly.set(false);
+    this.excludeDone.set(false);
+    this.page.set(1);
+    if (this.router && this.route) {
+      void this.router.navigate([], { relativeTo: this.route, queryParams: {} });
+    } else {
+      this.fetchTasks();
+    }
+  }
+
+  openSaveFilter(): void {
+    this.isSavingFilter.set(true);
+    this.newFilterName.set(
+      this.overdueOnly()
+        ? 'Overdue Tasks'
+        : this.priorityFilter()
+          ? `${this.priorityFilter()} Priority`
+          : this.statusFilter() || 'Custom View',
+    );
+  }
+
+  cancelSaveFilter(): void {
+    this.isSavingFilter.set(false);
+    this.newFilterName.set('');
+  }
+
+  confirmSaveFilter(): void {
+    const name = this.newFilterName().trim();
+    if (!name) return;
+
+    const updated = this.savedFilterService.save({
+      name,
+      status: this.statusFilter(),
+      priority: this.priorityFilter(),
+      sortBy: this.sortBy(),
+      sortDirection: this.sortDirection() === 'desc' ? 'desc' : 'asc',
+      overdueOnly: this.overdueOnly(),
+      excludeDone: this.excludeDone(),
+      deadline: this.deadlineFilter() || undefined,
+      deadlineFrom: this.deadlineFromFilter() || undefined,
+    });
+
+    this.savedFilters.set(updated);
+    this.isSavingFilter.set(false);
+    this.newFilterName.set('');
+  }
+
+  applySavedFilter(filter: SavedTaskFilter): void {
+    this.statusFilter.set(filter.status);
+    this.priorityFilter.set(filter.priority);
+    this.sortBy.set(filter.sortBy);
+    this.sortDirection.set(filter.sortDirection);
+    this.overdueOnly.set(filter.overdueOnly);
+    this.excludeDone.set(filter.excludeDone);
+    this.deadlineFilter.set(filter.deadline ?? '');
+    this.deadlineFromFilter.set(filter.deadlineFrom ?? '');
+    this.page.set(1);
+    this.fetchTasks();
+  }
+
+  removeSavedFilter(id: string, event: Event): void {
+    event.stopPropagation();
+    this.savedFilters.set(this.savedFilterService.remove(id));
   }
 
   // Create task modal
@@ -167,7 +277,7 @@ export class Tasks {
 
   // Navigation
   viewTask(id: string): void {
-    this.router.navigate(['/tasks', id]);
+    void this.router?.navigate(['/tasks', id]);
   }
 
   // openEditTask(task: Task): void {

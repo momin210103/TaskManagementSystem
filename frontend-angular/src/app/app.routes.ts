@@ -63,6 +63,11 @@ export const routes: Routes = [
           import('./features/task-details/task-details').then((m) => m.TaskDetails),
       },
       {
+        path: 'calendar',
+        loadComponent: () => import('./features/calendar/calendar').then((m) => m.Calendar),
+        title: 'Calendar',
+      },
+      {
         path: 'notifications',
         component: Notifications,
         title: 'Notifications',

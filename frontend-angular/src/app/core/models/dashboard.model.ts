@@ -30,6 +30,43 @@ export interface DashboardTaskQuery {
   pageSize: number;
   status?: string;
   priority?: string;
+  deadline?: string;
+  deadlineFrom?: string;
+  deadlineTo?: string;
+  overdueOnly?: boolean;
+  excludeDone?: boolean;
   sortBy: string;
   sortDirection: 'asc' | 'desc';
+}
+
+export interface StatusDistributionItem {
+  status: string;
+  count: number;
+}
+
+export interface PriorityDistributionItem {
+  priority: string;
+  count: number;
+}
+
+export interface TeamWorkloadItem {
+  teamId: string;
+  teamName: string;
+  totalTasks: number;
+  openTasks: number;
+  doneTasks: number;
+  overdueTasks: number;
+}
+
+export interface CompletionTrendPoint {
+  date: string;
+  createdCount: number;
+  completedCount: number;
+}
+
+export interface DashboardAnalytics {
+  statusDistribution: StatusDistributionItem[];
+  priorityDistribution: PriorityDistributionItem[];
+  teamWorkload: TeamWorkloadItem[];
+  completionTrend: CompletionTrendPoint[];
 }
